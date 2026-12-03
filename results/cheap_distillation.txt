@@ -1,0 +1,27 @@
+Cheap distillations of order two, fitted to the predictions of the base model, against the surrogate model.
+xgb2: XGBoost, depth two, learning rate 0.1, early stopping on 15% of the rows. ebm1: EBM with one outer bag.
+ebm1_10: the same with ten pairs. Defaults of the EBM: interpret-core 0.7.8, ExplainableBoostingRegressor: outer_bags 14, inner_bags 0, interactions '5x' (five pairs per variable, at most all of them: the 28 pairs with d = 8), learning_rate 0.04, max_rounds 50000, early_stopping_rounds 100 (tolerance 1e-5), validation_size 0.15, smoothing_rounds 500, interaction_smoothing_rounds 100, greedy_ratio 10, max_bins 1024, max_interaction_bins 64, min_samples_leaf 4, max_leaves 2.
+Fidelity: R^2 to the base model on the test set, mean +- sd over the seeds. Time: labels + fit + predictions on
+the test set, one thread; median [min, max] over the seeds, in seconds.
+
+california: students on the fitting rows (@fit, 4000 evaluations) and on every training row (@all)
+base model seeds     R^2       surrogate        xgb2@fit        ebm1@fit     ebm1_10@fit        xgb2@all        ebm1@all     ebm1_10@all
+softplus       5   0.742  0.986 +- 0.003  0.979 +- 0.003  0.983 +- 0.002  0.973 +- 0.003  0.986 +- 0.002  0.987 +- 0.002  0.977 +- 0.001
+sigmoid        5   0.742  0.967 +- 0.006  0.981 +- 0.002  0.984 +- 0.001  0.975 +- 0.003  0.988 +- 0.001  0.989 +- 0.000  0.980 +- 0.001
+tanh           5   0.784  0.889 +- 0.017  0.968 +- 0.001  0.969 +- 0.002  0.960 +- 0.002  0.979 +- 0.002  0.977 +- 0.001  0.969 +- 0.002
+silu           5   0.780  0.740 +- 0.079  0.965 +- 0.004  0.968 +- 0.002  0.956 +- 0.002  0.976 +- 0.002  0.976 +- 0.002  0.966 +- 0.002
+mish           5   0.782  0.749 +- 0.075  0.963 +- 0.005  0.966 +- 0.003  0.956 +- 0.002  0.976 +- 0.002  0.976 +- 0.001  0.965 +- 0.002
+gelu           5   0.787  0.690 +- 0.070  0.957 +- 0.007  0.962 +- 0.002  0.952 +- 0.002  0.973 +- 0.001  0.972 +- 0.002  0.962 +- 0.002
+xgb            5   0.829  0.988 +- 0.001  0.981 +- 0.002  0.978 +- 0.001  0.973 +- 0.002  0.990 +- 0.001  0.986 +- 0.000  0.980 +- 0.000
+
+time (s)                       surrogate        xgb2@fit        ebm1@fit     ebm1_10@fit        xgb2@all        ebm1@all     ebm1_10@all
+softplus                       2.4 [2,2]       1.5 [1,2]    61.3 [15,90]     12.5 [4,14]       2.5 [2,4]    52.9 [40,72]    26.2 [14,45]
+sigmoid                        1.2 [1,1]       1.6 [1,2]    39.9 [25,84]      7.4 [6,16]       4.1 [3,5]    60.8 [43,67]    24.3 [19,35]
+tanh                           1.3 [1,2]       1.0 [1,2]    34.0 [10,36]     10.4 [9,11]       4.4 [3,5]    45.0 [31,65]    38.9 [28,53]
+silu                           1.2 [1,1]       1.3 [1,2]    23.9 [13,39]     13.3 [6,27]       3.7 [2,5]    42.5 [38,72]    32.1 [25,48]
+mish                           4.4 [4,5]       1.1 [1,1]    24.7 [11,40]     10.8 [6,23]       3.4 [3,5]    38.5 [30,57]    32.0 [20,38]
+gelu                           2.0 [2,2]       0.8 [0,2]    20.7 [18,42]      8.8 [7,31]       3.6 [3,4]    36.6 [30,62]    34.1 [23,41]
+xgb                            3.6 [3,4]       1.1 [0,1]    60.4 [22,76]    16.4 [13,31]       4.3 [4,5]   53.1 [43,129]    36.8 [33,60]
+
+evaluations of the base model in the fit: surrogate softplus 1620002, sigmoid 1620002, tanh 1620002, silu 1620002, mish 1620002, gelu 1620002, xgb 1620002; students: 4000 (@fit), 16512 (@all)
+trees kept by xgb2 (mean): softplus 4259 / 4072, sigmoid 3859 / 5927, tanh 3617 / 6841, silu 3752 / 5523, mish 2980 / 5696, gelu 2567 / 5359, xgb 2952 / 6555  (@fit / @all)

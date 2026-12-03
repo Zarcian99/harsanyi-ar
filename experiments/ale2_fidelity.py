@@ -23,14 +23,16 @@ from harsanyi_ar.numerics import r2_score, sum_terms
 
 class ALE2:
     """Pure ALE surrogate of order <= 2, with the building blocks of the package."""
-    def __init__(self, predict, n_bins=None):
+    def __init__(self, predict, n_bins=None, categorical=None):
         self.predict, self.n_bins = predict, n_bins
+        self.categorical = frozenset(categorical or ())      # one grid node per level, as in the surrogate
 
     def fit(self, Xfit):
         n, d = Xfit.shape
         K = terrell_scott_bins(n) if self.n_bins is None else self.n_bins
         self.d = d
-        self.edges = [quantile_edges(Xfit[:, j], K) for j in range(d)]
+        self.edges = [np.unique(Xfit[:, j]) if (j in self.categorical and np.unique(Xfit[:, j]).size >= 2)
+                      else quantile_edges(Xfit[:, j], K) for j in range(d)]
         idx = [cell_index(Xfit[:, j], self.edges[j]) for j in range(d)]
         self.curves, self.surfaces = [], {}
         for j in range(d):
@@ -59,14 +61,20 @@ class ALE2:
         return r2_score(self.predict(np.asarray(X, float)), self.predict_surrogate(X))
 
 
+def xgb_base(sp, dataset, seed):
+    """The XGBoost base model of a data set, fitted."""
+    import xgboost as xgb
+    if sp.task == "regression":
+        return xgb.XGBRegressor(random_state=seed, **XGB[dataset]).fit(sp.Ztr, sp.ytr)
+    return xgb.XGBClassifier(random_state=seed, eval_metric="logloss" if sp.task == "binary" else "mlogloss",
+                             **XGB[dataset]).fit(sp.Ztr, sp.ytr)
+
+
 def outputs(sp, dataset, which, seed):
     if which == "xgb":
-        import xgboost as xgb
+        m = xgb_base(sp, dataset, seed)
         if sp.task == "regression":
-            m = xgb.XGBRegressor(random_state=seed, **XGB[dataset]).fit(sp.Ztr, sp.ytr)
             return [lambda A, m=m: m.predict(np.asarray(A, np.float32))]
-        m = xgb.XGBClassifier(random_state=seed, eval_metric="logloss" if sp.task == "binary" else "mlogloss",
-                              **XGB[dataset]).fit(sp.Ztr, sp.ytr)
         if sp.task == "binary":
             return [lambda A, m=m: m.predict(np.asarray(A, np.float32), output_margin=True)]
         return [lambda A, m=m, c=c: m.predict(np.asarray(A, np.float32), output_margin=True)[:, c] for c in range(3)]

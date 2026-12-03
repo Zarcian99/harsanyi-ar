@@ -1,0 +1,20 @@
+seeds = [0, 1, 2, 3, 4]; California; order-one components on the test set; mean over the 10 pairs of seeds of the distance between two seeds (each component minus its mean), relative to sd of the base model's predictions
+  net seed 0: 305 s
+  net seed 1: 438 s
+  net seed 2: 847 s
+  net seed 3: 712 s
+  net seed 4: 560 s
+
+softplus network (sd of the predictions 0.990)
+  variable      surrogate        EBM
+  MedInc            0.020      0.036
+  HouseAge          0.012      0.020
+  AveRooms          0.098      0.040
+  AveBedrms         0.029      0.048
+  Population        0.015      0.033
+  AveOccup          0.036      0.033
+  Latitude          0.019      0.069
+  Longitude         0.046      0.067
+  mean              0.034      0.043
+  surrogate below the EBM in 6 of 8 variables
+

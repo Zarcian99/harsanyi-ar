@@ -3,15 +3,24 @@ Order-2 surrogate model, eq. (subrogado) of the paper with k = 2:
 
     f~(x) = f(baseline) + kappa + sum_i [d_i + AR_i](x_i) + sum_{i<j} [d_ij + AR_ij](x_i, x_j).
 
+Its components are its own Harsanyi dividends at the baseline, eq. (componente):
+
+    c_S(x_S) = sum_{T subset of S} (-1)^{|S| - |T|} f~(x_[T]) = d_S(x_S) + AR_[S](x_S),
+    AR_[S](x_S) = sum_{T subset of S} (-1)^{|S| - |T|} sum_U AR_U(x_[T]),
+
+and f~(x) = f(baseline) + kappa + sum_S c_S.
+
   d_S    Harsanyi dividends, computed exactly from the model (dividends.py).
   AR_S   accumulated-residual correction, estimated once on the fitting sample, inside
          the support of the data, with empirical-Bayes shrinkage (ale.py, shrinkage.py).
   kappa  intercept correction, eq. (kappa_est): mean over the fitting sample of
          r^k - sum_S AR_S, i.e. of f minus the anchored surrogate.
 
-Every component d_S + AR_S vanishes at the baseline. The same components give the
-global effects (as functions of x_S), the local attribution (evaluated at x) and the
-Shapley values of the surrogate, eq. (shapley).
+A component vanishes as soon as one of its variables is at the baseline: c_j(x_j) is the change
+in the surrogate prediction when x_j alone moves from the baseline, and c_ij what the two change
+together beyond that. The same components give the global effects (as functions of x_S), the
+local attribution (evaluated at x) and the Shapley values of the surrogate, eq. (shapley), in
+which a variable at its baseline value receives zero.
 
 The correction accumulates finite differences of the residual, so only predict() is
 required, whatever the model.
@@ -46,14 +55,24 @@ class _SurrogateBase:
              multilinearly between them, like the correction; explaining then costs no
              evaluation of the model, at a price in fidelity where the dividends are curved
              between nodes (on California, 0.03 to 0.07 of R^2).
+    reanchor : True (default): the components are the Harsanyi dividends of the surrogate,
+             d_S + AR_[S], eq. (componente). False: d_S + AR_S, which add up to the same prediction
+             but vanish only when all their variables are at the baseline.
+    categorical : indices of the categorical variables, coded as numbers (None, the default: none).
+             Their grid has one node per level present in the fitting sample, instead of the
+             quantile grid, so the correction of every level is estimated and none is interpolated;
+             the levels are taken in the order of their codes. The baseline coordinate of a
+             categorical variable should be one of its levels (the mode), so that the masked points
+             are valid inputs of the model.
     """
 
     def __init__(self, predict: Predict, baseline, n_bins: Optional[int] = None,
                  tau2_method: str = "adm", shrink: bool = False, fit_intercept: bool = True,
-                 local: str = "exact"):
+                 local: str = "exact", reanchor: bool = True, categorical=None):
         self._predict_model: Predict = lambda A: np.asarray(predict(A), float).ravel()
         self.baseline = np.asarray(baseline, float).ravel()
         self.d = self.baseline.size
+        self.categorical = frozenset(int(j) for j in (categorical or ()))
         self.n_bins_spec: Optional[int] = None if n_bins is None else int(n_bins)
         self.n_bins: Optional[int] = self.n_bins_spec      # resolved in fit()
         self.tau2_method = tau2_method
@@ -62,6 +81,8 @@ class _SurrogateBase:
         if local not in ("interpolate", "exact"):
             raise ValueError("local must be 'interpolate' or 'exact'")
         self.local = local
+        self.reanchor = bool(reanchor)
+        self.ar1_masked: Dict[int, AR1Curve] = {}            # AR_[j], the correction of each order-one component
         self.div1_nodes: Dict[int, np.ndarray] = {}          # d_j at the nodes of the grid of x_j
         self.div2_nodes: Dict[Pair, np.ndarray] = {}         # d_ij at the nodes of the grid of (x_i, x_j)
         self.pairs: List[Pair] = all_pairs(self.d)
@@ -79,6 +100,7 @@ class _SurrogateBase:
         Xfit = np.asarray(Xfit, float)
         self.n_bins = terrell_scott_bins(Xfit.shape[0]) if self.n_bins_spec is None else self.n_bins_spec
         self._fit_corrections(Xfit)
+        self._fold_corrections()
         if self.local == "interpolate":
             self._fit_node_dividends()
         self._fitted = True
@@ -87,10 +109,38 @@ class _SurrogateBase:
             self.kappa = mean_1d(self._predict_model(Xfit) - self.predict_anchored(Xfit))
         return self
 
+    def _fold_corrections(self) -> None:
+        """Corrections of the components, eq. (componente): the transformation (dividendo) applied
+        to the sum of the corrections, AR_[S](x_S) = sum_{T subset of S} (-1)^{|S| - |T|} sum_U AR_U(x_[T]).
+        With k = 2, and since AR_S(baseline) = 0,
+            AR_[ij](x_i, x_j) = AR_ij(x_i, x_j) - AR_ij(x_i, b_j) - AR_ij(b_i, x_j),
+            AR_[j](x_j)       = AR_j(x_j) + sum_{l != j} AR_jl(x_j, b_l).
+        The re-anchored surface (ap_ale_anclaje) vanishes on the two axes through the baseline, so
+        AR_jl(x_j, b_l) is minus the curve that (ap_ar_centrado) discounted from it along x_j.
+        Hence AR_[ij] is that surface, as it stood before the discount, and AR_[j] is AR_j minus the
+        curves discounted from the pairs of j, all of them on the nodes of x_j."""
+        b = self.baseline
+        for j in range(self.d):
+            x, v = self.ar1[j].nodes_x, self.ar1[j].nodes_v.copy()
+            for (p, q), ar in self.ar2.items():
+                disc = ar.disc_i if j == p else ar.disc_j if j == q else None
+                if disc is not None:
+                    assert np.array_equal(disc.nodes_x, x)
+                    v -= disc.nodes_v
+            self.ar1_masked[j] = AR1Curve(x, v, float(np.interp(b[j], x, v)))
+
     def _node(self, value: float):
         """The baseline coordinate is a grid node only in the interpolated mode, where the
         components must be exact there; the default grids are the plain quantile grids."""
         return float(value) if self.local == "interpolate" else None
+
+    def _edges(self, j: int, z: np.ndarray) -> np.ndarray:
+        """Grid of variable j on the fitting sample: the quantile grid, or one node per level
+        when j is categorical."""
+        if j in self.categorical:
+            levels = np.unique(z)
+            return levels if levels.size >= 2 else np.array([z.min(), z.max() + 1e-9])
+        return quantile_edges(z, self.n_bins, self._node(self.baseline[j]))
 
     def _fit_node_dividends(self) -> None:
         """Dividends at the nodes of the grids, for the interpolated evaluation: d_j at the
@@ -114,6 +164,24 @@ class _SurrogateBase:
             raise RuntimeError("surrogate not fitted: call fit(Xfit) first")
 
     # ----------------------------------------------------------- components
+    def _correction_1(self, j: int, z: np.ndarray) -> np.ndarray:
+        """What the correction adds to the dividend of j: AR_[j] (AR_j if reanchor=False)."""
+        return self.ar1_masked[j](z) if self.reanchor else self.ar1[j](z)
+
+    def _correction_2(self, p: Pair, zi: np.ndarray, zj: np.ndarray) -> np.ndarray:
+        """What the correction adds to the dividend of the pair p: AR_[ij], the re-anchored surface
+        (ap_ale_anclaje) (AR_ij if reanchor=False)."""
+        return self.ar2[p].raw(zi, zj) if self.reanchor else self.ar2[p].evaluate(zi, zj)
+
+    def corrections(self, X):
+        """What the correction adds to each dividend at X: order one (N, d), order two (N, P)."""
+        self._check()
+        X = np.asarray(X, float)
+        c1 = np.column_stack([self._correction_1(j, X[:, j]) for j in range(self.d)])
+        c2 = (np.column_stack([self._correction_2(p, X[:, p[0]], X[:, p[1]]) for p in self.pairs])
+              if self.pairs else np.zeros((len(X), 0)))
+        return c1, c2
+
     def components(self, X):
         """f(baseline), order-one components (N, d), order-two components (N, P), pairs."""
         self._check()
@@ -125,9 +193,8 @@ class _SurrogateBase:
             d1 = np.column_stack([np.interp(X[:, j], self.ar1[j].nodes_x, self.div1_nodes[j]) for j in range(self.d)])
             d2 = (np.column_stack([bilinear(self.ar2[p].ni, self.ar2[p].nj, self.div2_nodes[p], X[:, p[0]], X[:, p[1]])
                                    for p in pairs]) if pairs else np.zeros((len(X), 0)))
-        c1 = d1 + np.column_stack([self.ar1[j](X[:, j]) for j in range(self.d)])
-        c2 = d2 + np.column_stack([self.ar2[p](X) for p in pairs]) if pairs else d2
-        return f0, c1, c2, pairs
+        c1, c2 = self.corrections(X)
+        return f0, d1 + c1, d2 + c2, pairs
 
     # ----------------------------------------------------------- prediction
     def predict_anchored(self, X) -> np.ndarray:
@@ -161,8 +228,8 @@ class _SurrogateBase:
     def explain_local(self, X) -> dict:
         """
         intercept  : f(baseline) + kappa
-        order1     : (N, d)  d_j + AR_j
-        order2     : {(i, j): (N,)}  d_ij + AR_ij
+        order1     : (N, d)  components of order one
+        order2     : {(i, j): (N,)}  components of order two
         shapley    : (N, d)  phi_j = order1_j + 1/2 sum_{l != j} order2_jl, eq. (shapley)
         prediction : (N,)    intercept + sum_j phi_j
         residual   : (N,)    f(x) - prediction, what the surrogate leaves unexplained at x
@@ -183,16 +250,16 @@ class _SurrogateBase:
 
     # ---------------------------------------------------------- global effects
     def effect_1d(self, j: int, grid: np.ndarray):
-        """Order-one global effect on a grid of x_j: (dividend d_j, component d_j + AR_j)."""
+        """Order-one global effect on a grid of x_j: (dividend d_j, component of j)."""
         self._check()
         grid = np.asarray(grid, float)
         P = np.tile(self.baseline, (grid.size, 1))
         P[:, j] = grid
         dj = self._predict_model(P) - self.f0
-        return dj, dj + self.ar1[j](grid)
+        return dj, dj + self._correction_1(j, grid)
 
     def effect_2d(self, i: int, j: int, grid_i: np.ndarray, grid_j: np.ndarray):
-        """Order-two global effect d_ij + AR_ij on the mesh grid_i x grid_j.
+        """Order-two global effect, the component of the pair, on the mesh grid_i x grid_j.
         Returns an array of shape (len(grid_j), len(grid_i))."""
         self._check()
         GI, GJ = np.meshgrid(np.asarray(grid_i, float), np.asarray(grid_j, float))
@@ -203,7 +270,7 @@ class _SurrogateBase:
         dij = (self._predict_model(pij) - self._predict_model(pi)
                - self._predict_model(pj) + self.f0)
         key = (i, j) if i < j else (j, i)
-        return (dij + self.ar2[key](pij)).reshape(GI.shape)
+        return (dij + self._correction_2(key, pij[:, key[0]], pij[:, key[1]])).reshape(GI.shape)
 
 
 class HarsanyiARSurrogate(_SurrogateBase):
@@ -222,7 +289,7 @@ class HarsanyiARSurrogate(_SurrogateBase):
         #   D_j r^k = D_j f(x) + (d - 2) D_j f(x_[j]) - sum_{l != j} D_j f(x_[jl]),
         # i.e. 2 (d + 1) model evaluations per point and variable.
         for j in range(d):
-            edges = quantile_edges(Xfit[:, j], self.n_bins, self._node(b[j]))
+            edges = self._edges(j, Xfit[:, j])
             idx = cell_index(Xfit[:, j], edges)
             up, lo = edges[idx + 1], edges[idx]
 
@@ -242,8 +309,8 @@ class HarsanyiARSurrogate(_SurrogateBase):
         # f^k other than d_ij has zero second difference in (x_i, x_j), so
         #   D2 r^k = D2 f(., x_-ij) - D2 f(., baseline_-ij).
         for (i, j) in self.pairs:
-            ei = quantile_edges(Xfit[:, i], self.n_bins, self._node(b[i]))
-            ej = quantile_edges(Xfit[:, j], self.n_bins, self._node(b[j]))
+            ei = self._edges(i, Xfit[:, i])
+            ej = self._edges(j, Xfit[:, j])
             iid, jid = cell_index(Xfit[:, i], ei), cell_index(Xfit[:, j], ej)
             ui, li, uj, lj = ei[iid + 1], ei[iid], ej[jid + 1], ej[jid]
 

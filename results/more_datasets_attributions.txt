@@ -1,0 +1,23 @@
+distance of the local attributions to the exact Shapley values of the model, mean over the seeds (points per seed: 200 up to d = 16, 20 at d = 21, 12 at d = 23, 4 at d = 26; d = 81 is out of reach)
+  case                   seeds points  dividends        ALE        EBM  surrogate   closest
+  bike xgb                   5    200      0.104      0.204      0.259      0.090   surrogate   (efficiency error 5.3e-15)
+  bike net                   5    200      0.467      0.434      0.463      0.427   surrogate   (efficiency error 1.4e-14)
+  adult xgb                  5    200      0.086      1.097      0.285      0.070   surrogate   (efficiency error 1.3e-14)
+  adult net                  5    200      0.064      0.179      0.209      0.082   dividends   (efficiency error 2.8e-14)
+  bank xgb                   5    200      0.121      0.296      0.204      0.197   dividends   (efficiency error 4.9e-14)
+  bank net                   5    200      0.182      0.489      0.329      0.406   dividends   (efficiency error 3.9e-14)
+  house_16H xgb              5    200      0.324      0.298      0.424      0.228   surrogate   (efficiency error 2.7e-15)
+  house_16H net              5    200      0.627      0.337      0.570      0.366   ALE   (efficiency error 4.4e-15)
+  cpu_act xgb                5     20      0.037      0.881      0.494      0.036   dividends, surrogate   (efficiency error 4.4e-15)
+  cpu_act net                5     20      0.020      0.593      0.321      0.024   dividends, surrogate   (efficiency error 3.6e-15)
+  credit xgb                 5     12      0.280      0.390      0.512      0.248   surrogate   (efficiency error 1.7e-14)
+  credit net                 5     12      0.249      0.305      0.405      0.203   surrogate   (efficiency error 1.2e-14)
+  pol xgb                    5      4      0.079      0.291      0.455      0.127   dividends   (efficiency error 5.6e-15)
+  pol net                    5      4      1.001      0.625      0.776      0.501   surrogate   (efficiency error 7.5e-15)
+xgb: 7 cases
+   surrogate  5: bike, adult, house_16H, cpu_act, credit
+   dividends  3: bank, cpu_act, pol
+net: 7 cases
+   surrogate  4: bike, cpu_act, credit, pol
+   dividends  3: adult, bank, cpu_act
+   ALE        1: house_16H

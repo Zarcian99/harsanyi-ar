@@ -135,13 +135,11 @@ def run_setting(out, label, model, predict, Xfit, Xlocal, d, methods=None):
             for x in cyc(Xlocal, N):
                 make().approximate(b, masked_game(predict, x, d))
         return go
-    if (want("sampled") or want("perm")) and budget < 2 ** d:
+    # also at d = 8: a budget above 2^d makes the regression exact, but not the permutation sampling
+    if want("sampled") or want("perm"):
         run_method(out, "Shapley-Taylor, permutation sampling", sampled(lambda: shapiq.PermutationSamplingSTII(n=d, max_order=2, random_state=0), budget_perm))
-    if (want("sampled") or want("regression")) and budget < 2 ** d:
+    if want("sampled") or want("regression"):
         run_method(out, "Faith-Shap, sampled weighted regression", sampled(lambda: shapiq.RegressionFSII(n=d, max_order=2, random_state=0), budget))
-    elif want("sampled"):
-        out(f"{'Shapley-Taylor, permutation sampling':48s} {'all':>7s} {'--':>12s}   budget >= 2^d: the estimator is the exact index")
-        out(f"{'Faith-Shap, sampled weighted regression':48s} {'all':>7s} {'--':>12s}   budget >= 2^d: the estimator is the exact index")
 
     if want("kernel"):
         def kernel(N):
@@ -156,7 +154,7 @@ def run_setting(out, label, model, predict, Xfit, Xlocal, d, methods=None):
         run_method(out, "TreeSHAP-IQ, Shapley-Taylor", tree)
 
     n_err = N_ERR.get(d, 0)
-    if want("errors") and n_err and budget < 2 ** d:
+    if want("errors") and n_err:
         out(f"{'relative squared error at the budget, over':48s} {n_err:>7d}   instances:")
         for index, name, make in (("STII", "Shapley-Taylor, permutation sampling", lambda: shapiq.PermutationSamplingSTII(n=d, max_order=2, random_state=0)),
                                   ("FSII", "Faith-Shap, sampled weighted regression", lambda: shapiq.RegressionFSII(n=d, max_order=2, random_state=0))):

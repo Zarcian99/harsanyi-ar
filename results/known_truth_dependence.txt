@@ -1,0 +1,124 @@
+d = 8, N = 20000, noise sd 0.5; g = sum sin x_j + x1 x2 + 0.5 x3 x4; seeds [0, 1, 2, 3, 4]; exact Shapley values on 1000 test points
+distances: root mean square difference / standard deviation of the reference (0.1 = a tenth of its size); lower is closer
+components of the surrogate = dividends of its prediction: max difference 5.6e-15
+
+== mean over the nine cases (three base models x three correlations): the table of the paper
+  explanation   attributions vs model  order one vs g  order two vs g
+  dividends                     0.210           0.303           0.534
+  ALE                           0.115           0.256           0.384
+  surrogate                     0.074           0.275           0.376
+  EBM                           0.149           0.209           0.387
+
+== local attributions against the exact Shapley values of the model
+   rho model      dividends        ALE  surrogate        EBM   surrogate against the best of the others | against the EBM
+   0.0 xgb            0.121      0.143      0.111      0.160   tie    (dividends)    | better
+   0.0 softplus       0.065      0.092      0.045      0.106   better (dividends)    | better
+   0.0 gelu           0.044      0.089      0.033      0.109   better (dividends)    | better
+   0.5 xgb            0.177      0.172      0.132      0.217   better (ALE)          | better
+   0.5 softplus       0.356      0.099      0.064      0.130   better (ALE)          | better
+   0.5 gelu           0.211      0.101      0.057      0.114   better (ALE)          | better
+   0.8 xgb            0.215      0.169      0.111      0.232   better (ALE)          | better
+   0.8 softplus       0.190      0.044      0.034      0.143   better (ALE)          | better
+   0.8 gelu           0.509      0.123      0.075      0.131   better (ALE)          | better
+  surrogate against the best of the others: {'tie': 1, 'better': 8}; against the EBM: {'better': 9}
+  mean at rho = 0.0: dividends 0.076  ALE 0.108  surrogate 0.063  EBM 0.125
+  mean at rho = 0.5: dividends 0.248  ALE 0.124  surrogate 0.085  EBM 0.154
+  mean at rho = 0.8: dividends 0.305  ALE 0.112  surrogate 0.073  EBM 0.169
+  mean with xgb      : dividends 0.171  ALE 0.161  surrogate 0.118  EBM 0.203
+  mean with softplus : dividends 0.203  ALE 0.078  surrogate 0.047  EBM 0.126
+  mean with gelu     : dividends 0.255  ALE 0.104  surrogate 0.055  EBM 0.118
+
+== components of order one against those of g
+   rho model      dividends        ALE  surrogate        EBM   surrogate against the best of the others | against the EBM
+   0.0 xgb            0.254      0.200      0.235      0.105   worse  (EBM)          | worse
+   0.0 softplus       0.144      0.154      0.127      0.130   tie    (EBM)          | tie
+   0.0 gelu           0.079      0.134      0.067      0.089   better (dividends)    | better
+   0.5 xgb            0.351      0.322      0.340      0.188   worse  (EBM)          | worse
+   0.5 softplus       0.412      0.281      0.339      0.235   worse  (EBM)          | worse
+   0.5 gelu           0.106      0.091      0.095      0.137   tie    (ALE)          | better
+   0.8 xgb            0.411      0.314      0.351      0.280   worse  (EBM)          | worse
+   0.8 softplus       0.593      0.598      0.630      0.492   worse  (EBM)          | worse
+   0.8 gelu           0.373      0.207      0.288      0.229   worse  (ALE)          | worse
+  surrogate against the best of the others: {'worse': 6, 'tie': 2, 'better': 1}; against the EBM: {'worse': 6, 'tie': 1, 'better': 2}
+  mean at rho = 0.0: dividends 0.159  ALE 0.163  surrogate 0.143  EBM 0.108
+  mean at rho = 0.5: dividends 0.290  ALE 0.231  surrogate 0.258  EBM 0.187
+  mean at rho = 0.8: dividends 0.459  ALE 0.373  surrogate 0.423  EBM 0.334
+  mean with xgb      : dividends 0.339  ALE 0.278  surrogate 0.309  EBM 0.191
+  mean with softplus : dividends 0.383  ALE 0.344  surrogate 0.365  EBM 0.286
+  mean with gelu     : dividends 0.186  ALE 0.144  surrogate 0.150  EBM 0.151
+
+== components of order two against those of g
+   rho model      dividends        ALE  surrogate        EBM   surrogate against the best of the others | against the EBM
+   0.0 xgb            0.550      0.393      0.418      0.257   worse  (EBM)          | worse
+   0.0 softplus       0.281      0.184      0.179      0.195   tie    (ALE)          | better
+   0.0 gelu           0.153      0.117      0.104      0.161   better (ALE)          | better
+   0.5 xgb            0.766      0.594      0.606      0.491   worse  (EBM)          | worse
+   0.5 softplus       0.657      0.321      0.326      0.316   tie    (EBM)          | tie
+   0.5 gelu           0.342      0.200      0.168      0.257   better (ALE)          | better
+   0.8 xgb            0.905      0.749      0.744      0.706   tie    (EBM)          | tie
+   0.8 softplus       0.436      0.557      0.526      0.631   worse  (dividends)    | better
+   0.8 gelu           0.717      0.340      0.317      0.465   better (ALE)          | better
+  surrogate against the best of the others: {'worse': 3, 'tie': 3, 'better': 3}; against the EBM: {'worse': 2, 'better': 5, 'tie': 2}
+  mean at rho = 0.0: dividends 0.328  ALE 0.231  surrogate 0.234  EBM 0.205
+  mean at rho = 0.5: dividends 0.588  ALE 0.372  surrogate 0.367  EBM 0.355
+  mean at rho = 0.8: dividends 0.686  ALE 0.549  surrogate 0.529  EBM 0.601
+  mean with xgb      : dividends 0.740  ALE 0.579  surrogate 0.589  EBM 0.485
+  mean with softplus : dividends 0.458  ALE 0.354  surrogate 0.344  EBM 0.381
+  mean with gelu     : dividends 0.404  ALE 0.219  surrogate 0.196  EBM 0.294
+
+== local attributions against the Shapley values of g
+   rho model      dividends        ALE  surrogate        EBM  the model   surrogate against the best of the others | against the EBM
+   0.0 xgb            0.207      0.187      0.189      0.138      0.190   worse  (EBM)          | worse
+   0.0 softplus       0.135      0.130      0.109      0.139      0.123   better (ALE)          | better
+   0.0 gelu           0.071      0.109      0.058      0.109      0.066   better (dividends)    | better
+   0.5 xgb            0.308      0.253      0.254      0.178      0.249   worse  (EBM)          | worse
+   0.5 softplus       0.380      0.156      0.166      0.166      0.168   worse  (ALE)          | tie
+   0.5 gelu           0.236      0.129      0.108      0.133      0.098   better (ALE)          | tie
+   0.8 xgb            0.322      0.267      0.256      0.188      0.250   worse  (EBM)          | worse
+   0.8 softplus       0.260      0.217      0.222      0.215      0.220   tie    (EBM)          | tie
+   0.8 gelu           0.508      0.165      0.139      0.156      0.126   better (EBM)          | better
+  surrogate against the best of the others: {'worse': 4, 'better': 4, 'tie': 1}; against the EBM: {'worse': 3, 'better': 3, 'tie': 3}
+  mean at rho = 0.0: dividends 0.138  ALE 0.142  surrogate 0.119  EBM 0.129
+  mean at rho = 0.5: dividends 0.308  ALE 0.179  surrogate 0.176  EBM 0.159
+  mean at rho = 0.8: dividends 0.364  ALE 0.216  surrogate 0.205  EBM 0.187
+  mean with xgb      : dividends 0.279  ALE 0.235  surrogate 0.233  EBM 0.168
+  mean with softplus : dividends 0.258  ALE 0.167  surrogate 0.166  EBM 0.174
+  mean with gelu     : dividends 0.272  ALE 0.134  surrogate 0.102  EBM 0.133
+
+== fidelity to the model, R^2 (higher is better)
+   rho model      dividends        ALE  surrogate        EBM   surrogate against the best of the others | against the EBM
+   0.0 xgb            0.964      0.985      0.989      0.984   better (ALE)          | better
+   0.0 softplus       0.988      0.991      0.997      0.990   better (ALE)          | better
+   0.0 gelu           0.994      0.993      0.998      0.990   better (dividends)    | better
+   0.5 xgb            0.979      0.990      0.994      0.994   tie    (EBM)          | tie
+   0.5 softplus       0.799      0.991      0.995      0.996   worse  (EBM)          | worse
+   0.5 gelu           0.942      0.992      0.998      0.997   tie    (EBM)          | tie
+   0.8 xgb            0.965      0.989      0.996      0.997   tie    (EBM)          | tie
+   0.8 softplus       0.965      0.999      0.999      0.999   tie    (ALE)          | tie
+   0.8 gelu           0.709      0.990      0.997      0.999   worse  (EBM)          | worse
+  surrogate against the best of the others: {'better': 3, 'tie': 4, 'worse': 2}; against the EBM: {'better': 3, 'tie': 4, 'worse': 2}
+  mean at rho = 0.0: dividends 0.982  ALE 0.989  surrogate 0.995  EBM 0.988
+  mean at rho = 0.5: dividends 0.907  ALE 0.991  surrogate 0.996  EBM 0.996
+  mean at rho = 0.8: dividends 0.880  ALE 0.993  surrogate 0.997  EBM 0.998
+  mean with xgb      : dividends 0.969  ALE 0.988  surrogate 0.993  EBM 0.991
+  mean with softplus : dividends 0.917  ALE 0.994  surrogate 0.997  EBM 0.995
+  mean with gelu     : dividends 0.882  ALE 0.991  surrogate 0.998  EBM 0.996
+
+== prediction against g, in sd of g
+   rho model      dividends        ALE  surrogate        EBM  the model   surrogate against the best of the others | against the EBM
+   0.0 xgb            0.216      0.166      0.159      0.136      0.162   worse  (EBM)          | worse
+   0.0 softplus       0.165      0.122      0.116      0.136      0.128   tie    (ALE)          | better
+   0.0 gelu           0.085      0.091      0.056      0.101      0.069   better (dividends)    | better
+   0.5 xgb            0.157      0.109      0.097      0.072      0.092   worse  (EBM)          | worse
+   0.5 softplus       0.451      0.105      0.088      0.069      0.069   worse  (EBM)          | worse
+   0.5 gelu           0.244      0.095      0.062      0.054      0.042   tie    (EBM)          | tie
+   0.8 xgb            0.188      0.097      0.070      0.042      0.063   worse  (EBM)          | worse
+   0.8 softplus       0.178      0.073      0.073      0.071      0.072   tie    (EBM)          | tie
+   0.8 gelu           0.526      0.114      0.067      0.048      0.042   worse  (EBM)          | worse
+  surrogate against the best of the others: {'worse': 5, 'tie': 3, 'better': 1}; against the EBM: {'worse': 5, 'better': 2, 'tie': 2}
+  mean at rho = 0.0: dividends 0.155  ALE 0.126  surrogate 0.110  EBM 0.124
+  mean at rho = 0.5: dividends 0.284  ALE 0.103  surrogate 0.082  EBM 0.065
+  mean at rho = 0.8: dividends 0.297  ALE 0.095  surrogate 0.070  EBM 0.054
+  mean with xgb      : dividends 0.187  ALE 0.124  surrogate 0.109  EBM 0.083
+  mean with softplus : dividends 0.264  ALE 0.100  surrogate 0.092  EBM 0.092
+  mean with gelu     : dividends 0.285  ALE 0.100  surrogate 0.062  EBM 0.068

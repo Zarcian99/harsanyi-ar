@@ -1,0 +1,15 @@
+seeds = [0, 1, 2, 3, 4]
+
+== wine ==
+  softplus  fidelity = 1.000 +- 0.000   network accuracy = 1.000 +- 0.000
+            per class = 0.9997  0.9997  0.9997   lowest - mean -0.0000
+  sigmoid   fidelity = 0.973 +- 0.001   network accuracy = 1.000 +- 0.000
+            per class = 0.9767  0.9681  0.9744   lowest - mean -0.0050
+  tanh      fidelity = 0.969 +- 0.001   network accuracy = 1.000 +- 0.000
+            per class = 0.9731  0.9611  0.9720   lowest - mean -0.0076
+  silu      fidelity = 0.995 +- 0.001   network accuracy = 1.000 +- 0.000
+            per class = 0.9953  0.9944  0.9944   lowest - mean -0.0003
+  mish      fidelity = 0.994 +- 0.001   network accuracy = 1.000 +- 0.000
+            per class = 0.9936  0.9932  0.9938   lowest - mean -0.0003
+  gelu      fidelity = 0.990 +- 0.001   network accuracy = 1.000 +- 0.000
+            per class = 0.9910  0.9892  0.9901   lowest - mean -0.0009

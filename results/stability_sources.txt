@@ -1,0 +1,25 @@
+seeds = [0, 1, 2, 3, 4]; California; same distance as stability_components.txt
+
+softplus network (sd of the predictions 0.990)
+  variable      dividends  model fixed
+  MedInc            0.024        0.008
+  HouseAge          0.010        0.009
+  AveRooms          0.096        0.003
+  AveBedrms         0.027        0.006
+  Population        0.016        0.002
+  AveOccup          0.037        0.007
+  Latitude          0.027        0.008
+  Longitude         0.047        0.012
+  mean              0.036        0.007
+
+XGBoost (sd of the predictions 1.023)
+  variable      dividends  model fixed
+  MedInc            0.084        0.024
+  HouseAge          0.031        0.020
+  AveRooms          0.077        0.017
+  AveBedrms         0.025        0.017
+  Population        0.030        0.006
+  AveOccup          0.075        0.022
+  Latitude          0.111        0.035
+  Longitude         0.124        0.038
+  mean              0.070        0.022

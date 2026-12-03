@@ -6,3 +6,6 @@ build/
 dist/
 .venv/
 venv/
+# fitted EBMs kept between runs, and the models exported for glex_run.R (glex_compare.py --stage export)
+cache/
+data/glex/

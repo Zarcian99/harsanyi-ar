@@ -12,7 +12,7 @@ version: 0.1.0
 date-released: "2026-10-08"
 preferred-citation:
   type: article
-  title: "Local and Global Explainability of a Machine Learning Model through an Order-k Surrogate Model"
+  title: "Local and Global Explainability of a Machine Learning Model through an Order-Two Surrogate Model"
   authors:
     - family-names: "García-Fernández"
       given-names: "Carlos"

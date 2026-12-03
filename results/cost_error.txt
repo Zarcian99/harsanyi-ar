@@ -1,0 +1,17 @@
+Distance of the local attributions of each method of fig:coste to the exact Shapley values of the model (game at
+the baseline 0), on the 200 instances of timing_total.py, at the budget with which the figure times the method:
+root mean square difference over the instances, summed over the variables, in standard deviations of the exact
+values. '-': not run in the figure (the estimators at d = 8, where the budget exceeds 2^d; the exact indices beyond).
+
+method                            d = 8     d = 20     d = 50
+surrogate                        0.0726     0.1440     0.1306
+ALE                              0.1481     0.2432     0.2472
+ST_exact                         0.0000        nan        nan
+FS_exact                         0.0000        nan        nan
+ST_perm                             nan     0.0923     0.0676
+FS_regression                       nan     0.0061     0.0376
+KernelSHAP                       0.0000     0.0296     0.0504
+TreeSHAP-IQ                      0.0000     0.0000     0.0000
+A: budget 2064, permutation sampling 256 evaluations per instance, TreeSHAP within 2.0e-06 of the 2^d coalitions
+20: budget 2088, permutation sampling 1600 evaluations per instance, TreeSHAP within 1.1e-06 of the 2^d coalitions
+50: budget 2148, permutation sampling 10000 evaluations per instance, reference by TreeSHAP

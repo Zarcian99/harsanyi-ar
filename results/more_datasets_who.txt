@@ -1,0 +1,23 @@
+most faithful explanation per case (mean fidelity over the seeds within 0.001 of the highest):
+  bike xgb               dividends   0.952  ALE   0.979  EBM   0.991  surrogate   0.990   EBM seeds 5   surrogate - EBM -0.000   tie
+  adult xgb              dividends   0.987  ALE   0.829  EBM   0.992  surrogate   0.997   EBM seeds 5   surrogate - EBM +0.005   better
+  bank xgb               dividends   0.957  ALE   0.959  EBM   0.984  surrogate   0.979   EBM seeds 5   surrogate - EBM -0.005   tie
+  house_16H xgb          dividends   0.627  ALE   0.928  EBM   0.932  surrogate   0.927   EBM seeds 5   surrogate - EBM -0.004   worse
+  cpu_act xgb            dividends   0.997  ALE   0.694  EBM   0.997  surrogate   0.999   EBM seeds 5   surrogate - EBM +0.002   better
+  credit xgb             dividends   0.798  ALE   0.944  EBM   0.957  surrogate   0.962   EBM seeds 5   surrogate - EBM +0.004   better
+  pol xgb                dividends   0.959  ALE   0.942  EBM   0.975  surrogate   0.971   EBM seeds 5   surrogate - EBM -0.003   tie
+  superconductivity xgb  dividends   0.862  ALE   0.929  EBM   0.980  surrogate   0.951   EBM seeds 1   surrogate - EBM -0.029   worse (means)
+xgb: 8 cases
+   EBM        5: bike, bank, house_16H, pol, superconductivity
+   surrogate  4: bike, adult, cpu_act, credit
+  bike net               dividends  -0.155  ALE   0.823  EBM   0.956  surrogate   0.822   EBM seeds 5   surrogate - EBM -0.134   worse
+  adult net              dividends   0.988  ALE   0.956  EBM   0.987  surrogate   0.993   EBM seeds 5   surrogate - EBM +0.006   tie
+  bank net               dividends   0.901  ALE   0.819  EBM   0.954  surrogate   0.886   EBM seeds 5   surrogate - EBM -0.068   worse
+  house_16H net          dividends  -0.189  ALE   0.820  EBM   0.865  surrogate   0.757   EBM seeds 5   surrogate - EBM -0.108   worse
+  cpu_act net            dividends   0.997  ALE   0.877  EBM   0.995  surrogate   0.999   EBM seeds 5   surrogate - EBM +0.004   better
+  credit net             dividends  -0.318  ALE   0.837  EBM   0.941  surrogate   0.859   EBM seeds 5   surrogate - EBM -0.082   worse
+  pol net                dividends  -5.084  ALE   0.804  EBM   0.949  surrogate   0.569   EBM seeds 5   surrogate - EBM -0.380   worse
+  superconductivity net  dividends   0.048  ALE   0.921  EBM   0.976  surrogate   0.927   EBM seeds 1   surrogate - EBM -0.049   worse (means)
+net: 8 cases
+   EBM        6: bike, bank, house_16H, credit, pol, superconductivity
+   surrogate  2: adult, cpu_act

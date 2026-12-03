@@ -87,6 +87,19 @@ def test_higher_order_recovers_more_under_independence():
     assert sur4.fidelity(Xte) > 1 - 1e-12
 
 
+def test_reanchored_components_vanish_on_every_face_at_order3():
+    """Eq. (ar_anclada) at k = 3, dependent inputs: same prediction as with the corrections
+    AR_S, and every component vanishes as soon as one of its variables is at the baseline."""
+    Xfit, Xte = sample(0, 1500, rho=0.6), sample(1, 300, rho=0.6)
+    new = HarsanyiARSurrogateK(smooth, np.zeros(D), order=3).fit(Xfit)
+    old = HarsanyiARSurrogateK(smooth, np.zeros(D), order=3, reanchor=False).fit(Xfit)
+    assert np.max(np.abs(new.predict(Xte) - old.predict(Xte))) < 1e-10
+    for j in range(D):
+        Xj = Xte.copy(); Xj[:, j] = 0.0
+        _, comp = new.components(Xj)
+        assert max(float(np.max(np.abs(v))) for S, v in comp.items() if j in S) < 1e-10
+        assert np.max(np.abs(new.explain_local(Xj)["shapley"][:, j])) < 1e-10
+
 if __name__ == "__main__":
     import inspect
     fails = 0
@@ -96,4 +109,5 @@ if __name__ == "__main__":
                 fn(); print("ok ", name)
             except AssertionError as e:
                 fails += 1; print("FAIL", name, e)
-    print(f"{5 - fails} of 5 tests passed")
+    n = sum(1 for k in globals() if k.startswith("test_"))
+    print(f"{n - fails} of {n} tests passed")

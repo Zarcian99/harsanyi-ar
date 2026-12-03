@@ -17,14 +17,9 @@ mpl.use("Agg")
 import matplotlib.pyplot as plt
 
 from common import FIGURES, Tee
+import dmkd_style
 
-mpl.rcParams.update({
-    "font.family": "serif",
-    "font.serif": ["Times New Roman", "Times", "Nimbus Roman", "DejaVu Serif"],
-    "mathtext.fontset": "stix", "font.size": 8, "axes.labelsize": 9,
-    "xtick.labelsize": 7, "ytick.labelsize": 7, "pdf.fonttype": 42,
-    "axes.linewidth": 0.6, "xtick.major.width": 0.6, "ytick.major.width": 0.6,
-})
+dmkd_style.apply()          # printed at its natural size (about 70 mm wide), lettering 8 pt
 
 RHO, X1 = 0.85, 3.0
 
@@ -53,7 +48,7 @@ if __name__ == "__main__":
     y = np.linspace(-2, 7, 900)
     dens = np.exp(-0.5 * ((y - mu) / sd) ** 2)
     m = dens > 0.1
-    ax.plot(X1 + 0.45 * dens[m], y[m], color="0.45", lw=0.45, zorder=2)
+    ax.plot(X1 + 0.45 * dens[m], y[m], color="0.45", lw=0.5, zorder=2)
 
     # deviation between the conditional mean and the masked point
     r = 0.13
@@ -64,7 +59,7 @@ if __name__ == "__main__":
     ax.plot(X1, 0, "o", mfc="k", mec="k", ms=3.6, zorder=5)
     ax.annotate(r"$\mathbf{x}$", (X1, mu), xytext=(-6, 4), textcoords="offset points", ha="right")
     ax.annotate(r"$\mathbf{x}_{[S]}$", (X1, 0), xytext=(-5, -10), textcoords="offset points", ha="right")
-    ax.text(X1 - 0.12, 0.75, f"{z:.1f} s.d.", ha="right", va="center", fontsize=7.5)
+    ax.text(X1 - 0.12, 0.75, f"{z:.1f} s.d.", ha="right", va="center", fontsize=8)
 
     ax.set_xlim(lo, hi); ax.set_ylim(lo, hi); ax.set_aspect("equal")
     ticks = range(-3, 5)

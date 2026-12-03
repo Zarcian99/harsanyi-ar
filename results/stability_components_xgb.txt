@@ -1,0 +1,20 @@
+seeds = [0, 1, 2, 3, 4]; California; order-one components on the test set; mean over the 10 pairs of seeds of the distance between two seeds (each component minus its mean), relative to sd of the base model's predictions
+  xgb seed 0: 285 s
+  xgb seed 1: 460 s
+  xgb seed 2: 408 s
+  xgb seed 3: 446 s
+  xgb seed 4: 340 s
+
+XGBoost (sd of the predictions 1.023)
+  variable      surrogate        EBM
+  MedInc            0.078      0.035
+  HouseAge          0.035      0.024
+  AveRooms          0.080      0.038
+  AveBedrms         0.025      0.038
+  Population        0.034      0.037
+  AveOccup          0.067      0.039
+  Latitude          0.113      0.050
+  Longitude         0.119      0.048
+  mean              0.069      0.039
+  surrogate below the EBM in 2 of 8 variables
+

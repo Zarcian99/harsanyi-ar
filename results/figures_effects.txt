@@ -1,15 +1,18 @@
 network R2 = 0.748   fidelity = 0.986
 XGBoost R2 = 0.827   fidelity = 0.989
 
+Latitude x Longitude grid: 20 x 20 cells, 216 without fitting points; 45% of the plotted area; 0.51% of the test points fall in them
+test points in cells without fitting points, over the 28 pairs: 0.13% on average, 0.65% at most
+
 Local attribution, row 15683 of california.csv
   model prediction f(x) = 4.853   surrogate = 4.790   residual h = +0.063   |h| at the 52th percentile of the test set
   f(0) = 1.133   kappa = +0.0625   intercept = 1.196
   surrogate prediction = 4.790   XGBoost prediction = 4.853   sum of contributions = +3.594
-  Longitude   order 1 = +2.427   order 2 = -0.371   Shapley = +2.056
-  AveOccup    order 1 = +1.473   order 2 = -0.086   Shapley = +1.388
-  Latitude    order 1 = -0.105   order 2 = -0.371   Shapley = -0.476
-  MedInc      order 1 = +0.724   order 2 = -0.339   Shapley = +0.385
-  HouseAge    order 1 = +0.250   order 2 = -0.000   Shapley = +0.250
-  Population  order 1 = -0.014   order 2 = -0.079   Shapley = -0.093
-  AveRooms    order 1 = +0.256   order 2 = -0.169   Shapley = +0.087
-  AveBedrms   order 1 = -0.011   order 2 = +0.009   Shapley = -0.002
+  Longitude   order 1 = +2.279   order 2 = -0.257   Shapley = +2.022
+  AveOccup    order 1 = +1.374   order 2 = -0.014   Shapley = +1.360
+  MedInc      order 1 = +0.574   order 2 = -0.179   Shapley = +0.395
+  Latitude    order 1 = -0.084   order 2 = -0.294   Shapley = -0.378
+  HouseAge    order 1 = +0.237   order 2 = +0.058   Shapley = +0.295
+  Population  order 1 = -0.007   order 2 = -0.060   Shapley = -0.068
+  AveBedrms   order 1 = -0.013   order 2 = -0.024   Shapley = -0.037
+  AveRooms    order 1 = +0.072   order 2 = -0.068   Shapley = +0.004

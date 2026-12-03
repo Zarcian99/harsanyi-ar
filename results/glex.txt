@@ -1,0 +1,45 @@
+Fidelity (R^2 to the XGBoost model, on the rows of the paper) of five models of order two of it: the
+dividends alone, ALE, an EBM fitted to the predictions, the surrogate model and the decomposition of glex
+truncated at order two. Mean over the seeds; 'vs' = the surrogate model against glex, paired by seed (rule
+of the paper: tie if the 95% interval of the difference contains zero or the difference is below 0.001).
+
+glex, weighting_method = fastpd
+data set             d seeds dividends    ALE    EBM surrogate   glex      vs glex, order 1  seconds
+california           8     5     0.958  0.959  0.981     0.988  0.976  better         0.688      2.8
+cancer              10     5     0.991  0.974  0.987     0.996  0.995     tie         0.959      0.8
+bike                12     5     0.952  0.979  0.991     0.990  0.991     tie         0.774      1.9
+adult               14     5     0.987  0.829  0.992     0.997  0.997     tie         0.960      2.0
+bank                16     5     0.957  0.959  0.984     0.979  0.983     tie         0.658      2.1
+house_16H           16     5     0.627  0.928  0.932     0.927  0.877  better         0.492      2.6
+cpu_act             21     5     0.997  0.694  0.997     0.999  0.999     tie         0.987      2.5
+credit              23     5     0.798  0.944  0.957     0.962  0.908  better         0.849      3.6
+pol                 26     5     0.959  0.942  0.975     0.971  0.964  better         0.539      3.6
+superconductivity   81     5     0.862  0.929  0.980     0.951  0.956     tie         0.767     16.5
+
+glex, weighting_method = path-dependent
+data set             d seeds dividends    ALE    EBM surrogate   glex      vs glex, order 1  seconds
+california           8     5     0.958  0.959  0.981     0.988  0.987     tie         0.774      2.6
+cancer              10     5     0.991  0.974  0.987     0.996  0.997     tie         0.920      0.9
+bike                12     5     0.952  0.979  0.991     0.990  0.993   worse         0.777      1.8
+adult               14     5     0.987  0.829  0.992     0.997  0.998     tie         0.945      1.9
+bank                16     5     0.957  0.959  0.984     0.979  0.988   worse         0.843      2.1
+house_16H           16     5     0.627  0.928  0.932     0.927  0.930     tie         0.703      2.5
+cpu_act             21     5     0.997  0.694  0.997     0.999  0.999     tie         0.987      2.5
+credit              23     5     0.798  0.944  0.957     0.962  0.963     tie         0.836      3.6
+pol                 26     5     0.959  0.942  0.975     0.971  0.973     tie         0.651      3.6
+superconductivity   81     5     0.862  0.929  0.980     0.951  0.970   worse         0.835     16.8
+
+The truncation of glex from its definition (stage definition). preview: fidelity with a random sample of
+the rows as background. glex: what glex_run.R returned for the same case. largest difference: between
+the truncation at order two of glex and the exact one by definition, at the first rows (rows files of R).
+case                           background preview, order 1  order 2              glex fastpd largest difference      glex path-dependent largest difference
+adult_xgb_seed0                       200           0.9540   0.9972                   0.9973           4.21e-06                   0.9977           3.44e-01
+bank_xgb_seed0                        200           0.6131   0.9825                   0.9831           3.88e-06                   0.9885           8.21e-01
+bike_xgb_seed0                        200           0.7658   0.9923                   0.9923           5.88e-07                   0.9931           1.62e-01
+california_xgb_seed0                  200           0.6515   0.9732                   0.9721           1.53e-06                   0.9890           4.50e-01
+cancer_xgb_seed0                      114           0.9596   0.9943                   0.9943           6.58e-06                   0.9963           9.18e-01
+cpu_act_xgb_seed0                     100           0.9884   0.9980                   0.9981           2.81e-06                   0.9992           1.34e-01
+credit_xgb_seed0                      100           0.8687   0.9178                   0.9156           3.54e-06                   0.9589           8.97e-01
+house_16H_xgb_seed0                   200           0.3348   0.8529                   0.8681           4.39e-07                   0.9288           7.90e-01
+pol_xgb_seed0                         100           0.5717   0.9484                   0.9619           1.03e-06                   0.9708           4.05e-01
+superconductivity_xgb_seed0            20           0.7432   0.9578                   0.9632           2.08e-06                   0.9695           2.32e-01

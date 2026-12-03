@@ -14,17 +14,14 @@ import numpy as np
 import matplotlib as mpl
 mpl.use("Agg")
 import matplotlib.pyplot as plt
-mpl.rcParams.update({
-    "font.family": "serif", "font.serif": ["Times New Roman", "Times", "Nimbus Roman", "DejaVu Serif"],
-    "mathtext.fontset": "stix", "font.size": 8, "axes.labelsize": 9,
-    "xtick.labelsize": 8, "ytick.labelsize": 8, "pdf.fonttype": 42,
-    "axes.linewidth": 0.6, "xtick.major.width": 0.6, "ytick.major.width": 0.6,
-})
 warnings.simplefilter("ignore")
 import xgboost as xgb
 from common import load, fit_subsample, FIGURES, NFIT, XGB
 from harsanyi_ar.ale import quantile_edges, cell_index, terrell_scott_bins
 from projected_indices import game_values, moebius, index_matrices
+import dmkd_style
+
+dmkd_style.apply()           # drawn at the printed size: 119 mm wide, lettering 8 pt
 
 ORANGE = "#d1622b"            # XGBoost, as in the effects figures
 VAR = "MedInc"
@@ -50,28 +47,27 @@ x, xc = to_units(Xfit[:, j]), to_units(centres[cnt > 0])
 lo, hi = np.percentile(x, [1, 99])
 lo = to_units(edges[0])                          # from the edge of the data, so the flat end shows
 
-fig, ax = plt.subplots(figsize=(4.6, 2.9))
+fig, ax = plt.subplots(figsize=(dmkd_style.WIDTH, 72 * dmkd_style.MM), layout="constrained")
 for e in to_units(edges):                                  # the cells of the grid of the surrogate model
     if lo <= e <= hi:
         ax.axvline(e, color="0.82", lw=0.5, ls=(0, (2, 2)), zorder=0)
-ax.axhline(0, color="0.85", lw=0.8, zorder=0)
+ax.axhline(0, color="0.85", lw=0.6, zorder=0)
 ax.scatter(x, share, s=3, color="0.72", lw=0, alpha=0.6, rasterized=True, zorder=1)
 xs = np.linspace(lo, hi, 800)                         # the function itself, flat beyond the end centres
-ax.plot(xs, np.interp(xs, xc, means[cnt > 0]), color=ORANGE, lw=1.6, zorder=3)
+ax.plot(xs, np.interp(xs, xc, means[cnt > 0]), color=ORANGE, lw=1.3, zorder=3)
 inside = (xc >= lo) & (xc <= hi)
-ax.plot(xc[inside], means[cnt > 0][inside], ls="none", marker="o", ms=3.2, color=ORANGE, zorder=4)
+ax.plot(xc[inside], means[cnt > 0][inside], ls="none", marker="o", ms=3.0, color=ORANGE, zorder=4)
 ax.set_xlim(lo, hi)
 yl = np.percentile(share, [0.5, 99.5]); pad = 0.1 * (yl[1] - yl[0])
 ax.set_ylim(yl[0] - pad, yl[1] + pad)
 ax.set_xlabel("MedInc (median income, tens of thousands of dollars)")
 ax.set_ylabel(r"share $s_j$ assigned to MedInc")
-ax.set_title("Faith–Shap, order one: MedInc", fontsize=9)
-ax.text(0.97, 0.93, r"cell means $\bar s_j$", transform=ax.transAxes, ha="right", va="top", color=ORANGE, fontsize=8.5)
-ax.text(0.97, 0.80, r"$s_j(\mathbf{x})$ at each of the 4000 fitting points", transform=ax.transAxes, ha="right", va="top", color="0.45", fontsize=8)
-ax.text(0.97, 0.67, "dashed: cell edges", transform=ax.transAxes, ha="right", va="top", color="0.55", fontsize=8)
+# (no title inside the figure: the journal asks for it in the caption, which already gives it)
+ax.text(0.97, 0.93, r"cell means $\bar s_j$", transform=ax.transAxes, ha="right", va="top", color=ORANGE)
+ax.text(0.97, 0.80, r"$s_j(\mathbf{x})$ at each of the 4000 fitting points", transform=ax.transAxes, ha="right", va="top", color="0.45")
+ax.text(0.97, 0.67, "dashed: cell edges", transform=ax.transAxes, ha="right", va="top", color="0.55")
 for s in ("top", "right"):
     ax.spines[s].set_visible(False)
-fig.tight_layout()
 out = os.path.join(FIGURES, "fig_proyeccion.pdf")
-fig.savefig(out, bbox_inches="tight"); fig.savefig(out.replace(".pdf", ".png"), dpi=170, bbox_inches="tight")
+fig.savefig(out, dpi=600); fig.savefig(out.replace(".pdf", ".png"), dpi=170)
 print("saved", out)

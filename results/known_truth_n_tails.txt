@@ -1,0 +1,8 @@
+order-3 cosine, independent; 20 fitting samples per n; share of the squared error from the first and last bins of x_1..x_3
+       n    K  test points there  surrogate    ALE-2
+     500   10              0.499      0.968    0.837
+    1000   13              0.394      0.952    0.822
+    2000   16              0.336      0.957    0.848
+    4000   20              0.275      0.952    0.865
+    8000   26              0.215      0.948    0.889
+   16000   32              0.177      0.957    0.905

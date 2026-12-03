@@ -1,0 +1,19 @@
+error of ALE-2 / error of the surrogate, n = [500, 1000, 2000, 4000, 8000, 16000]; share of the difference that is bias^2 at n = 16000
+  rho = 0.0  additive + order 3          1.16  1.13  1.14  1.12  1.07  1.05   bias share  0.56   surrogate <= ALE-2 at every n: True
+                                        root of the error, in sd of f: surrogate 0.061 0.045 0.033 0.022 0.017 0.012 | ALE-2 0.065 0.048 0.035 0.023 0.017 0.012
+  rho = 0.0  order-3 cosine              1.89  2.34  2.50  2.64  2.81  2.76   bias share  0.96   surrogate <= ALE-2 at every n: True
+                                        root of the error, in sd of f: surrogate 0.149 0.129 0.129 0.120 0.111 0.107 | ALE-2 0.205 0.197 0.203 0.195 0.186 0.177
+  rho = 0.0  order-3 monomial            1.00  1.00  1.00  1.00  1.00  1.00   bias share   nan   surrogate <= ALE-2 at every n: True
+                                        root of the error, in sd of f: surrogate 0.219 0.164 0.118 0.080 0.060 0.043 | ALE-2 0.219 0.164 0.118 0.080 0.060 0.043
+  rho = 0.0  pure order 2                 inf   inf   inf   inf   inf   inf   bias share  0.50   surrogate <= ALE-2 at every n: True
+                                        root of the error, in sd of f: surrogate 0.000 0.000 0.000 0.000 0.000 0.000 | ALE-2 0.036 0.022 0.014 0.009 0.005 0.003
+  rho = 0.0  softplus neural network     2.06  2.10  1.91  2.34  2.21  2.20   bias share  0.87   surrogate <= ALE-2 at every n: True
+                                        root of the error, in sd of f: surrogate 0.031 0.025 0.018 0.013 0.010 0.008 | ALE-2 0.044 0.037 0.025 0.020 0.015 0.012
+  rho = 0.0  step function               2.20  2.23  2.72  2.24  2.13  3.19   bias share  0.58   surrogate <= ALE-2 at every n: True
+                                        root of the error, in sd of f: surrogate 0.158 0.134 0.125 0.102 0.098 0.084 | ALE-2 0.234 0.200 0.205 0.153 0.143 0.151
+  rho = 0.7  additive + order 2           inf   inf   inf   inf   inf   inf   bias share  0.52   surrogate <= ALE-2 at every n: True
+                                        root of the error, in sd of f: surrogate 0.000 0.000 0.000 0.000 0.000 0.000 | ALE-2 0.047 0.036 0.020 0.013 0.008 0.005
+  rho = 0.7  additive + order 3          1.52  1.47  1.39  1.35  1.29  1.25   bias share  0.75   surrogate <= ALE-2 at every n: True
+                                        root of the error, in sd of f: surrogate 0.060 0.042 0.029 0.020 0.013 0.010 | ALE-2 0.074 0.051 0.034 0.023 0.015 0.011
+  rho = 0.7  order-3 monomial            1.00  1.00  1.00  1.00  1.00  1.00   bias share   nan   surrogate <= ALE-2 at every n: True
+                                        root of the error, in sd of f: surrogate 0.169 0.119 0.082 0.057 0.038 0.028 | ALE-2 0.169 0.119 0.082 0.057 0.038 0.028

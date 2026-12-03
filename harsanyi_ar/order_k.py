@@ -15,8 +15,10 @@ Pieces, for every set S with 1 <= |S| <= k:
          the lower orders by the estimated ALE operators (ap_ar_centrado), applied
          recursively down to order one;
   kappa  the mean over the fitting sample of r - sum_S AR_S.
-The surrogate is f(0) + kappa + sum_S [d_S + AR_S]; its Shapley values share each component
-equally among the members of S, eq. (shapley).
+The surrogate is f(0) + kappa + sum_S [d_S + AR_S]. Its components are d_S + AR_[S], with
+AR_[S](x_S) = sum_{T subset of S} (-1)^{|S| - |T|} sum_U AR_U(x_[T]), eq. (componente): the same
+prediction, and every component vanishes as soon as one of its variables is at the baseline.
+Its Shapley values share each component equally among the members of S, eq. (shapley).
 
 Cost: the fit evaluates the model O(n d^k) times (dividends and differences at the n fitting
 points); explaining a new point costs sum_{s<=k} C(d, s) evaluations (its dividends).
@@ -97,12 +99,14 @@ class HarsanyiARSurrogateK:
     n_bins    : bins per variable of the quantile grids; None applies the Terrell-Scott rule.
     shrink    : Fay-Herriot shrinkage of the cell increments (off by default).
     max_rows  : rows per model call, to bound memory.
+    reanchor  : True (default): components d_S + AR_[S], eq. (componente); False: d_S + AR_S.
     """
 
     def __init__(self, predict: Predict, baseline: np.ndarray, order: int = 2, n_bins: int | None = None,
                  tau2_method: str = "adm", shrink: bool = False, fit_intercept: bool = True,
-                 max_rows: int = 2_000_000):
+                 max_rows: int = 2_000_000, reanchor: bool = True):
         self._predict_model = predict
+        self.reanchor = bool(reanchor)
         self.baseline = np.asarray(baseline, float).reshape(-1)
         self.d = self.baseline.size
         self.k = int(order)
@@ -273,13 +277,33 @@ class HarsanyiARSurrogateK:
         return self
 
     # ------------------------------------------------------------- use
+    def corrections(self, X: np.ndarray) -> Dict[SetT, np.ndarray]:
+        """Correction of each component at X. reanchor=True, eq. (componente):
+            AR_[S](x) = sum_{T subset of S} (-1)^{|S| - |T|} sum_U AR_U(x_[T]),
+        which vanishes as soon as one variable of S is at the baseline; over the sets S they add
+        up to sum_U AR_U(x), and the same sum is zero for |S| > k. No evaluation of the model.
+        reanchor=False: AR_S itself."""
+        if not self._fitted:
+            raise RuntimeError("fit first")
+        X = np.asarray(X, float)
+        if not self.reanchor:
+            return {S: self.ar[S](X) for S in self.sets}
+        A = {}
+        for T in [()] + self.sets:
+            XT = np.tile(self.baseline, (len(X), 1))
+            if T:
+                XT[:, list(T)] = X[:, list(T)]
+            A[T] = sum_terms([self.ar[U](XT) for U in self.sets])
+        return {S: sum_terms([((-1) ** (len(S) - len(T))) * A[T] for T in _subsets(S)]) for S in self.sets}
+
     def components(self, X: np.ndarray) -> Tuple[float, Dict[SetT, np.ndarray]]:
-        """f(0) + kappa and the components d_S + AR_S at X."""
+        """f(0) + kappa and the components d_S + AR_[S] at X (d_S + AR_S if reanchor=False)."""
         if not self._fitted:
             raise RuntimeError("fit first")
         X = np.asarray(X, float)
         _, div = self.dividends(X)
-        return self.f0 + self.kappa, {S: div[S] + self.ar[S](X) for S in self.sets}
+        corr = self.corrections(X)
+        return self.f0 + self.kappa, {S: div[S] + corr[S] for S in self.sets}
 
     def predict(self, X: np.ndarray) -> np.ndarray:
         c0, comp = self.components(X)
@@ -301,8 +325,8 @@ class HarsanyiARSurrogateK:
 
     def effect(self, S: Sequence[int], Z: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
         """Global effect of the set S at the coordinates Z (N, |S|): the dividend d_S alone
-        and the component d_S + AR_S."""
+        and the component d_S + AR_[S] (d_S + AR_S if reanchor=False)."""
         S = tuple(S)
         X = np.tile(self.baseline, (len(Z), 1)); X[:, list(S)] = np.asarray(Z, float)
         _, div = self.dividends(X)
-        return div[S], div[S] + self.ar[S].at(np.asarray(Z, float))
+        return div[S], div[S] + self.corrections(X)[S]

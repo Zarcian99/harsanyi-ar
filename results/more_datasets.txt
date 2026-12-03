@@ -1,0 +1,70 @@
+fidelity to the base model (R^2 on up to 2000 test rows): mean +- sd over the seeds available; EBM on its own seeds
+data set             d cat model   test seeds       dividends             ALE       surrogate vs best             EBM  vs EBM | fit s:  surr.    ALE    EBM |  rows, fit rows/test pt
+bike                12   6 xgb    0.924     5  0.952 +- 0.014  0.979 +- 0.006  0.990 +- 0.001  better  0.991 +- 0.001     tie |              8      2    295 |   3.68e+06           78
+bike                12   6 net    0.749     5 -0.155 +- 0.415  0.823 +- 0.068  0.822 +- 0.069     tie  0.956 +- 0.008   worse |              7      2    105 |   3.68e+06           78
+adult               14   8 xgb    0.925     5  0.987 +- 0.004  0.829 +- 0.059  0.997 +- 0.000  better  0.992 +- 0.001  better |             11      4    395 |   5.02e+06          105
+adult               14   8 net    0.909     5  0.988 +- 0.007  0.956 +- 0.013  0.993 +- 0.004     tie  0.987 +- 0.004  better |             12      4    465 |   5.02e+06          105
+bank                16   9 xgb    0.933     5  0.957 +- 0.010  0.959 +- 0.007  0.979 +- 0.004  better  0.984 +- 0.001     tie |             14      5    287 |   6.56e+06          136
+bank                16   9 net    0.932     5  0.901 +- 0.007  0.819 +- 0.086  0.886 +- 0.013   worse  0.954 +- 0.005   worse |             14      4    229 |   6.56e+06          136
+house_16H           16   0 xgb    0.635     5  0.627 +- 0.099  0.928 +- 0.004  0.927 +- 0.002     tie  0.932 +- 0.002   worse |             29     10    400 |   6.56e+06          136
+house_16H           16   0 net    0.588     5 -0.189 +- 0.176  0.820 +- 0.011  0.757 +- 0.040   worse  0.865 +- 0.015   worse |             21      7    372 |   6.56e+06          136
+cpu_act             21   0 xgb    0.982     5  0.997 +- 0.001  0.694 +- 0.068  0.999 +- 0.000  better  0.997 +- 0.000  better |             53     17    581 |   1.13e+07          231
+cpu_act             21   0 net    0.981     5  0.997 +- 0.001  0.877 +- 0.014  0.999 +- 0.000  better  0.995 +- 0.001  better |             36     12    682 |   1.13e+07          231
+credit              23   3 xgb    0.780     5  0.798 +- 0.061  0.944 +- 0.004  0.962 +- 0.002  better  0.957 +- 0.002  better |             50     16    233 |   1.36e+07          276
+credit              23   3 net    0.777     5 -0.318 +- 0.165  0.837 +- 0.051  0.859 +- 0.063     tie  0.941 +- 0.007   worse |             40     12    199 |   1.36e+07          276
+pol                 26   0 xgb    0.971     5  0.959 +- 0.007  0.942 +- 0.014  0.971 +- 0.004  better  0.975 +- 0.002     tie |             51     13    632 |   1.74e+07          351
+pol                 26   0 net    0.986     5 -5.084 +- 0.983  0.804 +- 0.022  0.569 +- 0.066   worse  0.949 +- 0.002   worse |             34      9    339 |   1.74e+07          351
+superconductivity   81   0 xgb    0.901     5  0.862 +- 0.029  0.929 +- 0.006  0.951 +- 0.005  better  0.980 +- 0.000  -0.023 |            592    203   3981 |    1.7e+08         3321
+superconductivity   81   0 net    0.839     5  0.048 +- 0.336  0.921 +- 0.007  0.927 +- 0.004  better  0.976 +- 0.000  -0.055 |            387    130   4990 |    1.7e+08         3321
+
+baseline of the numeric variables, mean against median (dividends / surrogate, same seed):
+  adult_net_seed0                  mean   0.993 / 0.995   median   0.992 / 0.995   (ALE 0.966)
+  adult_xgb_seed0                  mean   0.990 / 0.997   median   0.993 / 0.997   (ALE 0.762)
+  bank_net_seed0                   mean   0.897 / 0.873   median   0.872 / 0.868   (ALE 0.826)
+  bank_xgb_seed0                   mean   0.945 / 0.982   median   0.951 / 0.983   (ALE 0.964)
+  bike_net_seed0                   mean  -0.106 / 0.700   median  -0.008 / 0.700   (ALE 0.702)
+  bike_xgb_seed0                   mean   0.952 / 0.991   median   0.965 / 0.991   (ALE 0.973)
+  cpu_act_net_seed0                mean   0.997 / 0.999   median   0.997 / 0.999   (ALE 0.866)
+  cpu_act_xgb_seed0                mean   0.997 / 0.999   median   0.998 / 0.999   (ALE 0.674)
+  credit_net_seed0                 mean  -0.215 / 0.893   median  -0.370 / 0.895   (ALE 0.926)
+  credit_xgb_seed0                 mean   0.681 / 0.963   median   0.898 / 0.964   (ALE 0.938)
+  house_16H_net_seed0              mean  -0.323 / 0.756   median  -1.339 / 0.666   (ALE 0.807)
+  house_16H_xgb_seed0              mean   0.575 / 0.928   median   0.845 / 0.940   (ALE 0.925)
+  pol_net_seed0                    mean  -6.447 / 0.600   median  -4.447 / -0.009   (ALE 0.802)
+  pol_xgb_seed0                    mean   0.954 / 0.965   median   0.924 / 0.964   (ALE 0.915)
+
+numeric inputs standardised (the protocol) against mapped to normal quantiles first (test performance; dividends / ALE / surrogate; same seed):
+  adult_net_seed0                  standardised 0.909;   0.993 / 0.966 / 0.995   quantiles 0.905;   0.988 / 0.951 / 0.993
+  adult_xgb_seed0                  standardised 0.925;   0.990 / 0.762 / 0.997   quantiles 0.925;   0.987 / 0.768 / 0.997
+  bank_net_seed0                   standardised 0.932;   0.897 / 0.826 / 0.873   quantiles 0.931;   0.900 / 0.891 / 0.918
+  bank_xgb_seed0                   standardised 0.933;   0.945 / 0.964 / 0.982   quantiles 0.933;   0.957 / 0.967 / 0.982
+  bike_net_seed0                   standardised 0.819;  -0.106 / 0.702 / 0.700   quantiles 0.686;   0.352 / 0.938 / 0.939
+  bike_xgb_seed0                   standardised 0.925;   0.952 / 0.973 / 0.991   quantiles 0.925;   0.956 / 0.973 / 0.991
+  cpu_act_net_seed0                standardised 0.981;   0.997 / 0.866 / 0.999   quantiles 0.964;   0.949 / 0.955 / 0.950
+  cpu_act_xgb_seed0                standardised 0.982;   0.997 / 0.674 / 0.999   quantiles 0.982;   0.998 / 0.479 / 0.999
+  credit_net_seed0                 standardised 0.776;  -0.215 / 0.926 / 0.893   quantiles 0.780;  -0.183 / 0.920 / 0.917
+  credit_xgb_seed0                 standardised 0.779;   0.681 / 0.938 / 0.963   quantiles 0.779;   0.836 / 0.928 / 0.958
+  house_16H_net_seed0              standardised 0.590;  -0.323 / 0.807 / 0.756   quantiles 0.585;   0.091 / 0.592 / 0.602
+  house_16H_xgb_seed0              standardised 0.634;   0.575 / 0.925 / 0.928   quantiles 0.640;   0.670 / 0.910 / 0.923
+  pol_net_seed0                    standardised 0.985;  -6.447 / 0.802 / 0.600   quantiles 0.804;  -5.589 / 0.455 / 0.460
+  pol_xgb_seed0                    standardised 0.970;   0.954 / 0.915 / 0.965   quantiles 0.970;   0.922 / 0.903 / 0.964
+
+categorical variables: quantile grid of the ordered levels (the protocol) against one node per level (mean +- sd over the seeds; last word, levels against quantiles, paired by seed):
+  case           seeds   surrogate: quantiles          levels            ALE: quantiles          levels
+  adult net          5         0.993 +- 0.004  0.958 +- 0.035    tie     0.956 +- 0.013  0.871 +- 0.061  worse
+  adult xgb          5         0.997 +- 0.000  0.997 +- 0.000    tie     0.829 +- 0.059  0.827 +- 0.059    tie
+  bank net           5         0.886 +- 0.013  0.745 +- 0.011  worse     0.819 +- 0.086  0.620 +- 0.043  worse
+  bank xgb           5         0.979 +- 0.004  0.978 +- 0.004    tie     0.959 +- 0.007  0.961 +- 0.004    tie
+  bike net           5         0.822 +- 0.069  0.822 +- 0.069    tie     0.823 +- 0.068  0.823 +- 0.068    tie
+  bike xgb           5         0.990 +- 0.001  0.990 +- 0.001    tie     0.979 +- 0.006  0.979 +- 0.006    tie
+  credit net         5         0.859 +- 0.063  0.862 +- 0.064    tie     0.837 +- 0.051  0.933 +- 0.004 better
+  credit xgb         5         0.962 +- 0.002  0.962 +- 0.002    tie     0.944 +- 0.004  0.945 +- 0.005    tie
+
+fitting sample: 4000 training rows (the protocol) against every training row, seed 0 (dividends / ALE / surrogate; the dividends do not depend on it):
+  adult net              n = 4000, K = 20:   0.993 / 0.966 / 0.995    n = 39073:   0.993 / 0.949 / 0.996   fit 94 s
+  bank net               n = 4000, K = 20:   0.897 / 0.826 / 0.873    n = 36168:   0.897 / 0.655 / 0.741   fit 97 s
+  bike net               n = 4000, K = 20:  -0.106 / 0.702 / 0.700    n = 13903:  -0.106 / 0.690 / 0.690   fit 16 s
+  cpu_act net            n = 4000, K = 20:   0.997 / 0.866 / 0.999    n =  6553:   0.997 / 0.871 / 0.999   fit 18 s
+  credit net             n = 4000, K = 20:  -0.215 / 0.926 / 0.893    n = 24000:  -0.215 / 0.838 / 0.886   fit 96 s
+  house_16H net          n = 4000, K = 20:  -0.323 / 0.807 / 0.756    n = 18227:  -0.323 / 0.813 / 0.685   fit 27 s
+  pol net                n = 4000, K = 20:  -6.447 / 0.802 / 0.600    n = 12000:  -6.447 / 0.809 / 0.713   fit 48 s

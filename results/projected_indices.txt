@@ -1,21 +1,80 @@
-seeds = [0, 1, 2, 3, 4]; California; fidelity = R^2 to the model on the test set
+seeds = [0, 1, 2, 3, 4]; fidelity = R^2 to the model on the test set (mean over the logits on Wine)
 
-model             dividends              ALE   Shapley-Taylor       Faith-Shap        surrogate
-                                                    projected        projected                 
-  xgb seed 0: div 0.9579  ale 0.9614  st 0.9850  fs 0.9885  sur 0.9885
-  xgb seed 1: div 0.9564  ale 0.9585  st 0.9835  fs 0.9870  sur 0.9867
-  xgb seed 2: div 0.9631  ale 0.9555  st 0.9859  fs 0.9887  sur 0.9897
-  xgb seed 3: div 0.9630  ale 0.9570  st 0.9865  fs 0.9891  sur 0.9881
-  xgb seed 4: div 0.9480  ale 0.9629  st 0.9849  fs 0.9884  sur 0.9886
-XGBoost      0.958 +- 0.006   0.959 +- 0.003   0.985 +- 0.001   0.988 +- 0.001   0.988 +- 0.001
-  net seed 0: div 0.8871  ale 0.9178  st 0.9718  fs 0.9778  sur 0.9858
-  net seed 1: div 0.8667  ale 0.8981  st 0.9690  fs 0.9752  sur 0.9806
-  net seed 2: div 0.8809  ale 0.9818  st 0.9745  fs 0.9808  sur 0.9878
-  net seed 3: div 0.9013  ale 0.9577  st 0.9767  fs 0.9821  sur 0.9890
-  net seed 4: div 0.8530  ale 0.9607  st 0.9686  fs 0.9752  sur 0.9859
-network      0.878 +- 0.017   0.943 +- 0.031   0.972 +- 0.003   0.978 +- 0.003   0.986 +- 0.003
-
+                              dividends              ALE   Shapley-Taylor       Faith-Shap        surrogate
+                                                                projected        projected                 
+  california xgb seed 0: div 0.9579  ale 0.9614  st 0.9850  fs 0.9885  sur 0.9885
+  california xgb seed 1: div 0.9564  ale 0.9585  st 0.9835  fs 0.9870  sur 0.9867
+  california xgb seed 2: div 0.9631  ale 0.9555  st 0.9859  fs 0.9887  sur 0.9897
+  california xgb seed 3: div 0.9630  ale 0.9570  st 0.9865  fs 0.9891  sur 0.9881
+  california xgb seed 4: div 0.9480  ale 0.9629  st 0.9849  fs 0.9884  sur 0.9886
+california, XGBoost      0.958 +- 0.006   0.959 +- 0.003   0.985 +- 0.001   0.988 +- 0.001   0.988 +- 0.001
+    paired  surrogate - div +0.0307  95% [+0.0232, +0.0382]  higher in 5/5 seeds
+    paired  surrogate - ale +0.0293  95% [+0.0251, +0.0335]  higher in 5/5 seeds
+    paired  surrogate - st +0.0032  95% [+0.0021, +0.0043]  higher in 5/5 seeds
+    paired  surrogate - fs +0.0000  95% [-0.0009, +0.0009]  higher in 3/5 seeds  -> tie
+    paired  surrogate - best of the others (fs) +0.0000  95% [-0.0009, +0.0009]  higher in 3/5 seeds  -> tie
+  california net seed 0: div 0.8871  ale 0.9178  st 0.9718  fs 0.9778  sur 0.9858
+  california net seed 1: div 0.8667  ale 0.8981  st 0.9690  fs 0.9752  sur 0.9806
+  california net seed 2: div 0.8809  ale 0.9818  st 0.9745  fs 0.9808  sur 0.9878
+  california net seed 3: div 0.9013  ale 0.9577  st 0.9767  fs 0.9821  sur 0.9890
+  california net seed 4: div 0.8530  ale 0.9607  st 0.9686  fs 0.9752  sur 0.9859
+california, network      0.878 +- 0.017   0.943 +- 0.031   0.972 +- 0.003   0.978 +- 0.003   0.986 +- 0.003
+    paired  surrogate - div +0.1080  95% [+0.0869, +0.1291]  higher in 5/5 seeds
+    paired  surrogate - ale +0.0426  95% [+0.0033, +0.0819]  higher in 5/5 seeds
+    paired  surrogate - st +0.0137  95% [+0.0110, +0.0164]  higher in 5/5 seeds
+    paired  surrogate - fs +0.0076  95% [+0.0052, +0.0101]  higher in 5/5 seeds  -> better
+    paired  surrogate - best of the others (fs) +0.0076  95% [+0.0052, +0.0101]  higher in 5/5 seeds  -> better
+  cancer xgb seed 0: div 0.9894  ale 0.9749  st 0.9986  fs 0.9988  sur 0.9973
+  cancer xgb seed 1: div 0.9899  ale 0.9735  st 0.9986  fs 0.9987  sur 0.9958
+  cancer xgb seed 2: div 0.9929  ale 0.9730  st 0.9984  fs 0.9985  sur 0.9963
+  cancer xgb seed 3: div 0.9878  ale 0.9742  st 0.9980  fs 0.9982  sur 0.9957
+  cancer xgb seed 4: div 0.9936  ale 0.9745  st 0.9983  fs 0.9987  sur 0.9968
 cancer, XGBoost          0.991 +- 0.002   0.974 +- 0.001   0.998 +- 0.000   0.999 +- 0.000   0.996 +- 0.001
+    paired  surrogate - div +0.0056  95% [+0.0028, +0.0085]  higher in 5/5 seeds
+    paired  surrogate - ale +0.0223  95% [+0.0215, +0.0231]  higher in 5/5 seeds
+    paired  surrogate - st -0.0020  95% [-0.0028, -0.0013]  higher in 0/5 seeds
+    paired  surrogate - fs -0.0022  95% [-0.0028, -0.0016]  higher in 0/5 seeds  -> worse
+    paired  surrogate - best of the others (fs) -0.0022  95% [-0.0028, -0.0016]  higher in 0/5 seeds  -> worse
+  cancer net seed 0: div 0.9918  ale 0.9956  st 0.9975  fs 0.9982  sur 0.9995
+  cancer net seed 1: div 0.9967  ale 0.9970  st 0.9992  fs 0.9996  sur 0.9998
+  cancer net seed 2: div 0.9866  ale 0.9957  st 0.9947  fs 0.9958  sur 0.9994
+  cancer net seed 3: div 0.9880  ale 0.9962  st 0.9954  fs 0.9966  sur 0.9995
+  cancer net seed 4: div 0.9951  ale 0.9962  st 0.9983  fs 0.9989  sur 0.9996
 cancer, network          0.992 +- 0.004   0.996 +- 0.001   0.997 +- 0.002   0.998 +- 0.001   1.000 +- 0.000
+    paired  surrogate - div +0.0079  95% [+0.0026, +0.0131]  higher in 5/5 seeds
+    paired  surrogate - ale +0.0034  95% [+0.0029, +0.0039]  higher in 5/5 seeds
+    paired  surrogate - st +0.0025  95% [+0.0003, +0.0047]  higher in 5/5 seeds
+    paired  surrogate - fs +0.0017  95% [-0.0001, +0.0035]  higher in 5/5 seeds  -> tie
+    paired  surrogate - best of the others (fs) +0.0017  95% [-0.0001, +0.0035]  higher in 5/5 seeds  -> tie
+  wine xgb seed 0: div 1.0000  ale 0.9786  st 1.0000  fs 1.0000  sur 1.0000
+  wine xgb seed 1: div 1.0000  ale 0.9804  st 1.0000  fs 1.0000  sur 1.0000
+  wine xgb seed 2: div 1.0000  ale 0.9775  st 1.0000  fs 1.0000  sur 1.0000
+  wine xgb seed 3: div 1.0000  ale 0.9811  st 1.0000  fs 1.0000  sur 1.0000
+  wine xgb seed 4: div 1.0000  ale 0.9771  st 1.0000  fs 1.0000  sur 1.0000
 wine, XGBoost            1.000 +- 0.000   0.979 +- 0.002   1.000 +- 0.000   1.000 +- 0.000   1.000 +- 0.000
+    per class  div  1.0000  1.0000  1.0000   lowest - mean -0.0000
+    per class  ale  0.9775  0.9835  0.9759   lowest - mean -0.0031
+    per class  st   1.0000  1.0000  1.0000   lowest - mean -0.0000
+    per class  fs   1.0000  1.0000  1.0000   lowest - mean -0.0000
+    per class  sur  1.0000  1.0000  1.0000   lowest - mean -0.0000
+    paired  surrogate - div +0.0000  95% [+0.0000, +0.0000]  higher in 5/5 seeds
+    paired  surrogate - ale +0.0211  95% [+0.0189, +0.0232]  higher in 5/5 seeds
+    paired  surrogate - st -0.0000  95% [-0.0000, +0.0000]  higher in 2/5 seeds
+    paired  surrogate - fs -0.0000  95% [-0.0000, +0.0000]  higher in 1/5 seeds  -> tie
+    paired  surrogate - best of the others (fs) -0.0000  95% [-0.0000, +0.0000]  higher in 1/5 seeds  -> tie
+  wine net seed 0: div 0.9979  ale 0.9964  st 0.9995  fs 0.9996  sur 0.9997
+  wine net seed 1: div 0.9980  ale 0.9972  st 0.9995  fs 0.9996  sur 0.9998
+  wine net seed 2: div 0.9977  ale 0.9976  st 0.9993  fs 0.9994  sur 0.9997
+  wine net seed 3: div 0.9972  ale 0.9965  st 0.9993  fs 0.9995  sur 0.9996
+  wine net seed 4: div 0.9982  ale 0.9972  st 0.9995  fs 0.9997  sur 0.9998
 wine, network            0.998 +- 0.000   0.997 +- 0.000   0.999 +- 0.000   1.000 +- 0.000   1.000 +- 0.000
+    per class  div  0.9981  0.9977  0.9976   lowest - mean -0.0002
+    per class  ale  0.9993  0.9957  0.9958   lowest - mean -0.0012
+    per class  st   0.9995  0.9993  0.9995   lowest - mean -0.0001
+    per class  fs   0.9996  0.9994  0.9997   lowest - mean -0.0001
+    per class  sur  0.9997  0.9997  0.9997   lowest - mean -0.0000
+    paired  surrogate - div +0.0019  95% [+0.0015, +0.0023]  higher in 5/5 seeds
+    paired  surrogate - ale +0.0028  95% [+0.0022, +0.0034]  higher in 5/5 seeds
+    paired  surrogate - st +0.0003  95% [+0.0002, +0.0004]  higher in 5/5 seeds
+    paired  surrogate - fs +0.0002  95% [+0.0001, +0.0002]  higher in 5/5 seeds  -> tie
+    paired  surrogate - best of the others (fs) +0.0002  95% [+0.0001, +0.0002]  higher in 5/5 seeds  -> tie

@@ -146,6 +146,58 @@ def test_residual_differences_identity():
         assert abs(direct.offset - got.offset) < 1e-10
 
 
+def test_components_are_the_dividends_of_the_surrogate():
+    """Eq. (componente), on dependent inputs: the components add up to the same prediction and
+    the same intercept as dividends plus corrections AR_S; every component that contains a
+    variable at its baseline value vanishes, so that variable receives a zero Shapley value.
+    With reanchor=False the pair corrections do not vanish on the axes, and it does not."""
+    rs = np.random.RandomState(5)
+    L = np.linalg.cholesky(0.4 * np.eye(D) + 0.6 * np.ones((D, D)))
+    Xfit, Xte = rs.normal(size=(3000, D)) @ L.T, rs.normal(size=(400, D)) @ L.T
+    new = HarsanyiARSurrogate(cosine3, np.zeros(D)).fit(Xfit)
+    old = HarsanyiARSurrogate(cosine3, np.zeros(D), reanchor=False).fit(Xfit)
+    assert abs(new.kappa - old.kappa) < 1e-10
+    assert np.max(np.abs(new.predict(Xte) - old.predict(Xte))) < 1e-10
+    worst_old = 0.0
+    for j in range(D):
+        Xj = Xte.copy(); Xj[:, j] = 0.0
+        _, c1, c2, pairs = new.components(Xj)
+        assert np.max(np.abs(c1[:, j])) < 1e-12
+        for p, (a, b) in enumerate(pairs):
+            if j in (a, b):
+                assert np.max(np.abs(c2[:, p])) < 1e-12
+        e = new.explain_local(Xj)
+        assert np.max(np.abs(e["shapley"][:, j])) < 1e-12
+        assert np.max(np.abs(e["intercept"] + e["shapley"].sum(1) - new.predict(Xj))) < 1e-12
+        worst_old = max(worst_old, float(np.max(np.abs(old.explain_local(Xj)["shapley"][:, j]))))
+    assert worst_old > 1e-3, worst_old
+
+def test_components_are_the_moebius_transform_of_the_surrogate():
+    """Eq. (componente) from its definition: c_S(x_S) = sum_{T subset of S} (-1)^{|S \\ T|} f~(x_[T]),
+    with f~ the surrogate prediction; dependent inputs, with and without shrinkage. The sums over
+    the subsets of T give f~(x_[T]), eq. (juego_subrogado)."""
+    rs = np.random.RandomState(7)
+    L = np.linalg.cholesky(0.5 * np.eye(D) + 0.5 * np.ones((D, D)))
+    Xfit, Xte = rs.normal(size=(2500, D)) @ L.T, rs.normal(size=(300, D)) @ L.T
+    g = lambda X: cosine3(X) + 0.3 * X[:, 0] * X[:, 1] * X[:, 3] + np.sin(X[:, 2] + X[:, 3])
+    for shrink in (False, True):
+        sur = HarsanyiARSurrogate(g, np.zeros(D), shrink=shrink).fit(Xfit)
+
+        def at(keep):                                      # f~ at the masked point x_[keep]
+            Z = np.zeros_like(Xte); Z[:, keep] = Xte[:, keep]
+            return sur.predict(Z)
+
+        f0, c1, c2, pairs = sur.components(Xte)
+        base = at([])
+        assert np.max(np.abs(base - (f0 + sur.kappa))) < 1e-10
+        for j in range(D):
+            assert np.max(np.abs(c1[:, j] - (at([j]) - base))) < 1e-10
+        for p, (i, j) in enumerate(pairs):
+            assert np.max(np.abs(c2[:, p] - (at([i, j]) - at([i]) - at([j]) + base))) < 1e-10
+        T = [0, 2, 3]
+        partial = f0 + sur.kappa + c1[:, T].sum(1) + sum(c2[:, p] for p, (i, j) in enumerate(pairs) if i in T and j in T)
+        assert np.max(np.abs(partial - at(T))) < 1e-10
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     for t in tests:
