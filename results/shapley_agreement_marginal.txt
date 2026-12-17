@@ -1,53 +1,53 @@
 marginal game: an absent variable takes the values of a background sample of the fitting rows (30 rows; 10 when d > 10), on 100 test points; reference: the exact Shapley values of the model
-methods in every case: ['dividends', 'ALE', 'EBM', 'surrogate']; distance / sd of the exact values; closest: within 0.005
+methods in every case: ['dividends', 'ALE', 'EBM', 'XGB2', 'surrogate']; distance / sd of the exact values; closest: within 0.005
 
-case                    dividends        ALE        EBM  surrogate   closest (marginal game)        closest (baseline game, same methods)
-california, xgb             0.136      0.183      0.265      0.078   surrogate                      surrogate
-california, net             0.139      0.161      0.322      0.066   surrogate                      surrogate
-cancer, xgb                 0.112      0.243      0.292      0.074   surrogate                      dividends, surrogate
-cancer, net                 0.086      0.076      0.367      0.027   surrogate                      surrogate
-wine, xgb                   0.000      0.202      0.446      0.000   dividends, surrogate           dividends, surrogate
-wine, net                   0.040      0.083      0.200      0.024   surrogate                      surrogate
-random 00, xgb              0.102      0.117      0.104      0.071   surrogate                      surrogate   rho 0.05
-random 00, net              0.237      0.155      0.165      0.105   surrogate                      surrogate   rho 0.05
-random 01, xgb              0.096      0.111      0.081      0.050   surrogate                      surrogate   rho 0.38
-random 01, net              0.358      0.109      0.095      0.078   surrogate                      surrogate   rho 0.38
-random 02, xgb              0.134      0.098      0.077      0.048   surrogate                      surrogate   rho 0.73
-random 02, net              0.306      0.096      0.152      0.078   surrogate                      surrogate   rho 0.73
-random 03, xgb              0.125      0.173      0.105      0.057   surrogate                      surrogate   rho 0.23
-random 03, net              0.438      0.161      0.156      0.113   surrogate                      surrogate   rho 0.23
-random 04, xgb              0.173      0.097      0.095      0.069   surrogate                      surrogate   rho 0.71
-random 04, net              0.366      0.099      0.121      0.090   surrogate                      surrogate   rho 0.71
-random 05, xgb              0.120      0.103      0.095      0.056   surrogate                      surrogate   rho 0.64
-random 05, net              0.479      0.164      0.187      0.176   ALE                            surrogate   rho 0.64
-random 06, xgb              0.109      0.130      0.105      0.068   surrogate                      dividends, surrogate   rho 0.04
-random 06, net              0.226      0.137      0.176      0.096   surrogate                      surrogate   rho 0.04
-random 07, xgb              0.386      0.140      0.167      0.118   surrogate                      surrogate   rho 0.90
-random 07, net              1.970      0.146      0.254      0.425   ALE                            ALE   rho 0.90
-random 08, xgb              0.088      0.123      0.087      0.056   surrogate                      surrogate   rho 0.34
-random 08, net              0.309      0.094      0.100      0.072   surrogate                      surrogate   rho 0.34
-random 09, xgb              0.123      0.099      0.098      0.067   surrogate                      surrogate   rho 0.59
-random 09, net              0.323      0.130      0.154      0.082   surrogate                      surrogate   rho 0.59
-random 10, xgb              0.073      0.144      0.084      0.053   surrogate                      dividends, surrogate   rho 0.28
-random 10, net              0.129      0.082      0.130      0.052   surrogate                      surrogate   rho 0.28
-random 11, xgb              0.103      0.122      0.099      0.054   surrogate                      dividends, surrogate   rho 0.06
-random 11, net              0.160      0.122      0.136      0.091   surrogate                      surrogate   rho 0.06
-random 12, xgb              0.257      0.095      0.108      0.074   surrogate                      surrogate   rho 0.80
-random 12, net              0.488      0.095      0.181      0.115   ALE                            surrogate   rho 0.80
-random 13, xgb              0.146      0.128      0.111      0.068   surrogate                      surrogate   rho 0.51
-random 13, net              0.451      0.152      0.161      0.102   surrogate                      surrogate   rho 0.51
-random 14, xgb              0.195      0.168      0.157      0.090   surrogate                      surrogate   rho 0.66
-random 14, net              0.368      0.099      0.161      0.110   ALE                            surrogate   rho 0.66
-random 15, xgb              0.274      0.156      0.137      0.088   surrogate                      surrogate   rho 0.77
-random 15, net              0.489      0.145      0.238      0.158   ALE                            surrogate   rho 0.77
-random 16, xgb              0.078      0.093      0.084      0.055   surrogate                      dividends, surrogate   rho 0.14
-random 16, net              0.177      0.066      0.074      0.048   surrogate                      surrogate   rho 0.14
-random 17, xgb              0.207      0.111      0.122      0.080   surrogate                      surrogate   rho 0.75
-random 17, net              1.037      0.095      0.157      0.155   ALE                            ALE   rho 0.75
-random 18, xgb              0.233      0.114      0.112      0.081   surrogate                      surrogate   rho 0.86
-random 18, net              0.756      0.182      0.187      0.223   ALE                            ALE   rho 0.86
-random 19, xgb              0.122      0.122      0.104      0.064   surrogate                      dividends, surrogate   rho 0.07
-random 19, net              0.243      0.116      0.145      0.096   surrogate                      surrogate   rho 0.07
+case                    dividends        ALE        EBM       XGB2  surrogate   closest (marginal game)        closest (baseline game, same methods)
+california, xgb             0.136      0.183      0.265      0.289      0.078   surrogate                      surrogate
+california, net             0.139      0.161      0.322      0.361      0.066   surrogate                      surrogate
+cancer, xgb                 0.112      0.243      0.292      0.241      0.074   surrogate                      dividends, surrogate
+cancer, net                 0.086      0.076      0.367      0.639      0.027   surrogate                      surrogate
+wine, xgb                   0.000      0.202      0.446      0.137      0.000   dividends, surrogate           dividends, surrogate
+wine, net                   0.040      0.083      0.200      0.641      0.024   surrogate                      surrogate
+random 00, xgb              0.102      0.117      0.104      0.119      0.071   surrogate                      surrogate   rho 0.05
+random 00, net              0.237      0.155      0.165      0.188      0.105   surrogate                      surrogate   rho 0.05
+random 01, xgb              0.096      0.111      0.081      0.091      0.050   surrogate                      surrogate   rho 0.38
+random 01, net              0.358      0.109      0.095      0.124      0.078   surrogate                      surrogate   rho 0.38
+random 02, xgb              0.134      0.098      0.077      0.086      0.048   surrogate                      surrogate   rho 0.73
+random 02, net              0.306      0.096      0.152      0.172      0.078   surrogate                      surrogate   rho 0.73
+random 03, xgb              0.125      0.173      0.105      0.124      0.057   surrogate                      surrogate   rho 0.23
+random 03, net              0.438      0.161      0.156      0.197      0.113   surrogate                      surrogate   rho 0.23
+random 04, xgb              0.173      0.097      0.095      0.127      0.069   surrogate                      surrogate   rho 0.71
+random 04, net              0.366      0.099      0.121      0.140      0.090   surrogate                      surrogate   rho 0.71
+random 05, xgb              0.120      0.103      0.095      0.105      0.056   surrogate                      surrogate   rho 0.64
+random 05, net              0.479      0.164      0.187      0.183      0.176   ALE                            surrogate   rho 0.64
+random 06, xgb              0.109      0.130      0.105      0.125      0.068   surrogate                      dividends, surrogate   rho 0.04
+random 06, net              0.226      0.137      0.176      0.188      0.096   surrogate                      surrogate   rho 0.04
+random 07, xgb              0.386      0.140      0.167      0.169      0.118   surrogate                      surrogate   rho 0.90
+random 07, net              1.970      0.146      0.254      0.285      0.425   ALE                            ALE   rho 0.90
+random 08, xgb              0.088      0.123      0.087      0.100      0.056   surrogate                      surrogate   rho 0.34
+random 08, net              0.309      0.094      0.100      0.147      0.072   surrogate                      surrogate   rho 0.34
+random 09, xgb              0.123      0.099      0.098      0.112      0.067   surrogate                      surrogate   rho 0.59
+random 09, net              0.323      0.130      0.154      0.187      0.082   surrogate                      surrogate   rho 0.59
+random 10, xgb              0.073      0.144      0.084      0.102      0.053   surrogate                      dividends, surrogate   rho 0.28
+random 10, net              0.129      0.082      0.130      0.170      0.052   surrogate                      surrogate   rho 0.28
+random 11, xgb              0.103      0.122      0.099      0.104      0.054   surrogate                      dividends, surrogate   rho 0.06
+random 11, net              0.160      0.122      0.136      0.158      0.091   surrogate                      surrogate   rho 0.06
+random 12, xgb              0.257      0.095      0.108      0.108      0.074   surrogate                      surrogate   rho 0.80
+random 12, net              0.488      0.095      0.181      0.209      0.115   ALE                            surrogate   rho 0.80
+random 13, xgb              0.146      0.128      0.111      0.114      0.068   surrogate                      surrogate   rho 0.51
+random 13, net              0.451      0.152      0.161      0.178      0.102   surrogate                      surrogate   rho 0.51
+random 14, xgb              0.195      0.168      0.157      0.145      0.090   surrogate                      surrogate   rho 0.66
+random 14, net              0.368      0.099      0.161      0.169      0.110   ALE                            surrogate   rho 0.66
+random 15, xgb              0.274      0.156      0.137      0.142      0.088   surrogate                      surrogate   rho 0.77
+random 15, net              0.489      0.145      0.238      0.295      0.158   ALE                            surrogate   rho 0.77
+random 16, xgb              0.078      0.093      0.084      0.102      0.055   surrogate                      dividends, surrogate   rho 0.14
+random 16, net              0.177      0.066      0.074      0.109      0.048   surrogate                      surrogate   rho 0.14
+random 17, xgb              0.207      0.111      0.122      0.142      0.080   surrogate                      surrogate   rho 0.75
+random 17, net              1.037      0.095      0.157      0.179      0.155   ALE                            ALE   rho 0.75
+random 18, xgb              0.233      0.114      0.112      0.128      0.081   surrogate                      surrogate   rho 0.86
+random 18, net              0.756      0.182      0.187      0.222      0.223   ALE                            ALE   rho 0.86
+random 19, xgb              0.122      0.122      0.104      0.124      0.064   surrogate                      dividends, surrogate   rho 0.07
+random 19, net              0.243      0.116      0.145      0.176      0.096   surrogate                      surrogate   rho 0.07
 
 cases                              n   closest under the marginal game                      closest under the baseline game (same methods)
 data sets                          6   surrogate 6, dividends 1                             surrogate 6, dividends 2
@@ -56,4 +56,4 @@ random, rho > 0.65, XGBoost        8   surrogate 8                              
 random, rho > 0.65, network        8   ALE 6, surrogate 2                                   surrogate 5, ALE 3
 all                               46   surrogate 39, ALE 7, dividends 1                     surrogate 43, dividends 7, ALE 3
 
-median distance over the cases: dividends 0.186, ALE 0.122, EBM 0.136, surrogate 0.076   (baseline game: dividends 0.145, ALE 0.129, EBM 0.136, surrogate 0.076)
+median distance over the cases: dividends 0.186, ALE 0.122, EBM 0.136, XGB2 0.146, surrogate 0.076   (baseline game: dividends 0.145, ALE 0.129, EBM 0.136, XGB2 0.179, surrogate 0.076)

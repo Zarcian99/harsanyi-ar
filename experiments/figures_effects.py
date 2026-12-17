@@ -2,9 +2,8 @@
 Figures of Section "Interpreting the effects" (California Housing, k = 2, seed 0):
 
   fig_efectos_orden1.pdf  order-one global effects: network dividend d_j, component
-                          of the network and of XGBoost (eq. componente); thin lines, the
-                          same components with the other four seeds (base model and
-                          fitting subsample), as measured by stability_components.py.
+                          of the network and of XGBoost (eq. componente). How much they
+                          change with the seed is measured by stability_components.py.
   fig_efectos_orden2.pdf  order-two global effect, the component of {Latitude, Longitude},
                           network and XGBoost, common colour scale; hatched, the cells of
                           the grid of the pair that hold no fitting point.
@@ -26,7 +25,7 @@ from matplotlib.patches import Patch, Polygon
 
 warnings.simplefilter("ignore")
 from common import (load, fit_subsample, train_mlp, Tee, FIGURES, N_BINS, TAU2,
-                    NFIT, SEEDS, XGB_CALIFORNIA)
+                    NFIT, XGB_CALIFORNIA)
 from harsanyi_ar import HarsanyiARSurrogate, TorchModel, r2_score
 from harsanyi_ar.ale import cell_index
 import xgboost as xgb
@@ -68,16 +67,6 @@ def main():
     booster = xgb.XGBRegressor(random_state=SEED, **XGB_CALIFORNIA).fit(ca.Ztr, ca.ytr)
     predict_xgb = lambda A: booster.predict(np.asarray(A, np.float32))
     sur_xgb = HarsanyiARSurrogate(predict_xgb, np.zeros(d), N_BINS, TAU2).fit(Xfit)
-    others = []                                          # the other four seeds, drawn as thin lines
-    for s in SEEDS:
-        if s == SEED:
-            continue
-        Xs = ca.Ztr[fit_subsample(len(ca.Ztr), NFIT, s)]
-        net_s = TorchModel(train_mlp(ca, "california", "softplus", s), d)
-        bst_s = xgb.XGBRegressor(random_state=s, **XGB_CALIFORNIA).fit(ca.Ztr, ca.ytr)
-        others.append((HarsanyiARSurrogate(net_s.predict, np.zeros(d), N_BINS, TAU2).fit(Xs),
-                       HarsanyiARSurrogate(lambda A, b=bst_s: b.predict(np.asarray(A, np.float32)),
-                                           np.zeros(d), N_BINS, TAU2).fit(Xs)))
     out(f"network R2 = {r2_score(ca.yte, net_model.predict(ca.Zte)):.3f}   fidelity = {sur_net.fidelity(ca.Zte):.3f}")
     out(f"XGBoost R2 = {r2_score(ca.yte, predict_xgb(ca.Zte)):.3f}   fidelity = {sur_xgb.fidelity(ca.Zte):.3f}")
 
@@ -90,9 +79,6 @@ def main():
         div_net, comp_net = sur_net.effect_1d(j, grid)
         _, comp_xgb = sur_xgb.effect_1d(j, grid)
         ax.axhline(0, color="0.85", lw=0.6, zorder=0)
-        for s_net, s_xgb in others:                      # thin, under the seed of the paper
-            ax.plot(x, s_net.effect_1d(j, grid)[1], color=BLUE, lw=0.45, alpha=0.55, zorder=1)
-            ax.plot(x, s_xgb.effect_1d(j, grid)[1], color=ORANGE, lw=0.45, alpha=0.55, zorder=1)
         ax.plot(x, div_net, ls="--", color=GREY, lw=0.9, label="network: dividend")
         ax.plot(x, comp_net, color=BLUE, lw=1.2, label="network: component")
         ax.plot(x, comp_xgb, color=ORANGE, lw=1.2, label="XGBoost: component")

@@ -1,0 +1,49 @@
+the averaged surrogate model (M = 10, each model a fitting row as baseline and its own grid, the grids of the categorical
+variables not shifted, weights with the smallest squared error on the fitting sample): fidelity, mean over its seeds,
+against the most faithful of the dividends alone, ALE and the EBM, and against the surrogate model, paired by seed
+(with one seed: the difference of the means). plain: the same ten models with equal weights.
+  case                     seeds  surrogate  averaged       best other  vs best  vs surrogate   plain
+  bike xgb                     5      0.990     0.992        EBM 0.991   better           tie   0.992
+  bike net                     5      0.822     0.826        EBM 0.956    worse           tie   0.823
+  adult xgb                    5      0.997     0.998        EBM 0.992   better           tie   0.998
+  adult net                    5      0.993     0.995  dividends 0.988      tie        better   0.994
+  bank xgb                     5      0.979     0.982        EBM 0.984      tie        better   0.981
+  bank net                     5      0.886     0.912        EBM 0.954    worse           tie   0.902
+  house_16H xgb                5      0.927     0.951        EBM 0.932   better        better   0.951
+  house_16H net                5      0.757     0.848        EBM 0.865      tie        better   0.820
+  cpu_act xgb                  5      0.999     1.000        EBM 0.997   better           tie   0.999
+  cpu_act net                  5      0.999     0.999  dividends 0.997   better           tie   0.999
+  credit xgb                   5      0.962     0.974        EBM 0.957   better        better   0.973
+  credit net                   5      0.859     0.938        EBM 0.941      tie           tie   0.922
+  pol xgb                      5      0.971     0.976        EBM 0.975      tie        better   0.973
+  pol net                      5      0.569     0.815        EBM 0.949    worse        better   0.781
+  superconductivity xgb        1      0.957     0.976        EBM 0.980 worse (means)        better   0.974
+  superconductivity net        1      0.921     0.929        EBM 0.976 worse (means)        better   0.919
+  xgb, vs best: better 5, tie 2, worse 1
+  xgb, vs surrogate: better 5, tie 3
+  net, vs best: better 1, tie 3, worse 4
+  net, vs surrogate: better 4, tie 4
+
+in the place of the surrogate model in the comparison of four, by base model: cases in which each of the two is
+the most faithful (mean fidelity within 0.001 of the highest) and has the closest attributions (mean distance to
+the exact Shapley values within 0.005 of the smallest), and the same counts for the EBM with each of the two
+  xgb, most faithful, of 8: surrogate model 4, averaged surrogate model 6, EBM 5 and 2
+  xgb, closest attributions, of 7: surrogate model 5, averaged surrogate model 5, EBM 0 and 0
+  net, most faithful, of 8: surrogate model 2, averaged surrogate model 2, EBM 6 and 6
+  net, closest attributions, of 7: surrogate model 5, averaged surrogate model 5, EBM 0 and 0
+distance of the local attributions to the exact Shapley values, mean over the seeds:
+  case                    surrogate  averaged   plain   closest of the four with the averaged surrogate model
+  bike xgb                    0.090     0.086   0.085                                                averaged
+  bike net                    0.412     0.418   0.421                                           ALE, averaged
+  adult xgb                   0.073     0.071   0.074                                                averaged
+  adult net                   0.081     0.077   0.080                                               dividends
+  bank xgb                    0.198     0.188   0.191                                               dividends
+  bank net                    0.388     0.356   0.374                                               dividends
+  house_16H xgb               0.233     0.221   0.219                                                averaged
+  house_16H net               0.323     0.288   0.310                                                averaged
+  cpu_act xgb                 0.036     0.033   0.032                                     dividends, averaged
+  cpu_act net                 0.024     0.024   0.026                                     dividends, averaged
+  credit xgb                  0.248     0.241   0.241                                                averaged
+  credit net                  0.203     0.198   0.199                                                averaged
+  pol xgb                     0.127     0.138   0.145                                               dividends
+  pol net                     0.501     0.542   0.525                                                averaged

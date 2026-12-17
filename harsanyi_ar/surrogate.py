@@ -64,15 +64,33 @@ class _SurrogateBase:
              the levels are taken in the order of their codes. The baseline coordinate of a
              categorical variable should be one of its levels (the mode), so that the masked points
              are valid inputs of the model.
+    grid_shift : fraction of a bin, in [0, 1), by which the inner edges of the quantile grids move up
+             (ale.quantile_edges): one number, or one per variable. 0 (default): the plain quantile
+             grids. AveragedSurrogate gives each of its models a different shift.
+    n_models : surrogate models averaged (Section "Averaging over Baselines and Grids"). 1 (default): the
+             surrogate model above, one fit. M > 1: a weighted mean of M surrogate models fitted on the
+             same sample (averaged.py), the m-th with a row of that sample drawn at random as its baseline
+             and with its quantile grids moved up by (m - 1) / M of a bin. The weights are those with the
+             smallest squared error on the fitting sample. It takes M fits and, per point, the
+             evaluations of the models with a weight above zero. The components are the Harsanyi
+             dividends of the weighted mean at `baseline`, kappa is its value at the baseline minus
+             f(baseline), and every method below reads it. The M models and their weights are in
+             `averaged.models` and `averaged.weights`.
+             Needs local="exact", reanchor=True and grid_shift=0, the defaults.
+    seed   : seed of the draw of those M rows.
     """
 
     def __init__(self, predict: Predict, baseline, n_bins: Optional[int] = None,
                  tau2_method: str = "adm", shrink: bool = False, fit_intercept: bool = True,
-                 local: str = "exact", reanchor: bool = True, categorical=None):
+                 local: str = "exact", reanchor: bool = True, categorical=None, grid_shift=0.0,
+                 n_models: int = 1, seed: int = 0):
         self._predict_model: Predict = lambda A: np.asarray(predict(A), float).ravel()
         self.baseline = np.asarray(baseline, float).ravel()
         self.d = self.baseline.size
         self.categorical = frozenset(int(j) for j in (categorical or ()))
+        self.grid_shift = np.broadcast_to(np.asarray(grid_shift, float), (self.d,)).copy()
+        if np.any(self.grid_shift < 0.0) or np.any(self.grid_shift >= 1.0):
+            raise ValueError("grid_shift must be in [0, 1)")
         self.n_bins_spec: Optional[int] = None if n_bins is None else int(n_bins)
         self.n_bins: Optional[int] = self.n_bins_spec      # resolved in fit()
         self.tau2_method = tau2_method
@@ -82,6 +100,12 @@ class _SurrogateBase:
             raise ValueError("local must be 'interpolate' or 'exact'")
         self.local = local
         self.reanchor = bool(reanchor)
+        self.n_models, self.seed = int(n_models), int(seed)
+        if self.n_models < 1:
+            raise ValueError("n_models must be at least 1")
+        if self.n_models > 1 and (local != "exact" or not self.reanchor or np.any(self.grid_shift != 0.0)):
+            raise ValueError("n_models > 1 needs local='exact', reanchor=True and grid_shift=0")
+        self.averaged = None                                 # the AveragedSurrogate, when n_models > 1
         self.ar1_masked: Dict[int, AR1Curve] = {}            # AR_[j], the correction of each order-one component
         self.div1_nodes: Dict[int, np.ndarray] = {}          # d_j at the nodes of the grid of x_j
         self.div2_nodes: Dict[Pair, np.ndarray] = {}         # d_ij at the nodes of the grid of (x_i, x_j)
@@ -89,6 +113,7 @@ class _SurrogateBase:
         self.ar1: Dict[int, AR1Curve] = {}
         self.ar2: Dict[Pair, AR2Surface] = {}
         self.kappa = 0.0
+        self.residual_fit: Optional[np.ndarray] = None       # f - f~ at the fitting rows, kept by fit()
         self.f0 = float(self._predict_model(self.baseline[None, :])[0])
         self._fitted = False
 
@@ -99,14 +124,31 @@ class _SurrogateBase:
     def fit(self, Xfit):
         Xfit = np.asarray(Xfit, float)
         self.n_bins = terrell_scott_bins(Xfit.shape[0]) if self.n_bins_spec is None else self.n_bins_spec
+        if self.n_models > 1:
+            return self._fit_averaged(Xfit)
         self._fit_corrections(Xfit)
         self._fold_corrections()
         if self.local == "interpolate":
             self._fit_node_dividends()
         self._fitted = True
         self.kappa = 0.0
+        self.residual_fit = None
         if self.fit_intercept:
-            self.kappa = mean_1d(self._predict_model(Xfit) - self.predict_anchored(Xfit))
+            gap = self._predict_model(Xfit) - self.predict_anchored(Xfit)
+            self.kappa = mean_1d(gap)
+            self.residual_fit = gap - self.kappa             # f - f~ at the fitting rows
+        return self
+
+    def _fit_averaged(self, Xfit: np.ndarray):
+        """n_models > 1: the weighted mean of n_models surrogate models, each with a row of the fitting
+        sample as its baseline and its own grid, read at the baseline of this one."""
+        from .averaged import AveragedSurrogate              # averaged.py is built on this module
+        rows = np.random.RandomState(self.seed).permutation(len(Xfit))[:self.n_models]
+        self.averaged = AveragedSurrogate(self._predict_model, self.baseline, Xfit[rows], fixed=sorted(self.categorical),
+                                          n_bins=self.n_bins_spec, tau2_method=self.tau2_method, shrink=self.shrink,
+                                          fit_intercept=self.fit_intercept, categorical=sorted(self.categorical)).fit(Xfit)
+        self.kappa = self.averaged.intercept - self.f0
+        self._fitted = True
         return self
 
     def _fold_corrections(self) -> None:
@@ -140,7 +182,7 @@ class _SurrogateBase:
         if j in self.categorical:
             levels = np.unique(z)
             return levels if levels.size >= 2 else np.array([z.min(), z.max() + 1e-9])
-        return quantile_edges(z, self.n_bins, self._node(self.baseline[j]))
+        return quantile_edges(z, self.n_bins, self._node(self.baseline[j]), self.grid_shift[j])
 
     def _fit_node_dividends(self) -> None:
         """Dividends at the nodes of the grids, for the interpolated evaluation: d_j at the
@@ -177,6 +219,10 @@ class _SurrogateBase:
         """What the correction adds to each dividend at X: order one (N, d), order two (N, P)."""
         self._check()
         X = np.asarray(X, float)
+        if self.averaged is not None:
+            _, d1, d2, _ = compute_dividends(self._predict_model, X, self.baseline)
+            _, a1, a2, _ = self.averaged.components(X)
+            return a1 - d1, a2 - d2
         c1 = np.column_stack([self._correction_1(j, X[:, j]) for j in range(self.d)])
         c2 = (np.column_stack([self._correction_2(p, X[:, p[0]], X[:, p[1]]) for p in self.pairs])
               if self.pairs else np.zeros((len(X), 0)))
@@ -186,6 +232,9 @@ class _SurrogateBase:
         """f(baseline), order-one components (N, d), order-two components (N, P), pairs."""
         self._check()
         X = np.asarray(X, float)
+        if self.averaged is not None:
+            _, a1, a2, pairs = self.averaged.components(X)
+            return self.f0, a1, a2, pairs
         if self.local == "exact":
             f0, d1, d2, pairs = compute_dividends(self._predict_model, X, self.baseline)
         else:
@@ -207,6 +256,8 @@ class _SurrogateBase:
 
     def predict(self, X) -> np.ndarray:
         """Surrogate prediction f~(x), eq. (subrogado) without h^k."""
+        if self.averaged is not None:
+            return self.averaged.predict(X)
         return self.predict_anchored(X) + self.kappa
 
     def predict_dividends_only(self, X) -> np.ndarray:
@@ -256,6 +307,8 @@ class _SurrogateBase:
         P = np.tile(self.baseline, (grid.size, 1))
         P[:, j] = grid
         dj = self._predict_model(P) - self.f0
+        if self.averaged is not None:
+            return dj, self.averaged.components(P)[1][:, j]
         return dj, dj + self._correction_1(j, grid)
 
     def effect_2d(self, i: int, j: int, grid_i: np.ndarray, grid_j: np.ndarray):
@@ -265,11 +318,13 @@ class _SurrogateBase:
         GI, GJ = np.meshgrid(np.asarray(grid_i, float), np.asarray(grid_j, float))
         n = GI.size
         pij = np.tile(self.baseline, (n, 1)); pij[:, i] = GI.ravel(); pij[:, j] = GJ.ravel()
+        key = (i, j) if i < j else (j, i)
+        if self.averaged is not None:
+            return self.averaged.components(pij)[2][:, self.pairs.index(key)].reshape(GI.shape)
         pi = np.tile(self.baseline, (n, 1)); pi[:, i] = GI.ravel()
         pj = np.tile(self.baseline, (n, 1)); pj[:, j] = GJ.ravel()
         dij = (self._predict_model(pij) - self._predict_model(pi)
                - self._predict_model(pj) + self.f0)
-        key = (i, j) if i < j else (j, i)
         return (dij + self._correction_2(key, pij[:, key[0]], pij[:, key[1]])).reshape(GI.shape)
 
 

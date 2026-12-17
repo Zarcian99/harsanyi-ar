@@ -23,21 +23,28 @@ to the nearest level).
 
 Compared, as models of order two of each base model: the dividends alone, ALE of order <= 2, the
 surrogate model and an EBM fitted to the predictions on the fitting sample (interpret, default
-hyperparameters, one thread, random_state = seed).
+hyperparameters, one thread, random_state = seed). Stage xgb2 adds XGBoost with trees of depth two fitted
+to the same predictions (xgb2 of cheap_distillation.py), with its fidelity, its fit time and, where the
+exact Shapley values are in the cache, the distance of its attributions.
   fidelity      R^2 to the base model on the first N_TEST = 2000 test rows (stages core and ebm);
   attributions  distance of the local attributions to the exact Shapley values of the model, game (vS)
-                at the baseline, as in shapley_agreement.py (stage shapley): all 2^d coalitions, on 200
-                test points up to d = 16, 20 at d = 21, 12 at d = 23 and 4 at d = 26; out of reach at
-                d = 81. Shapley-Taylor and Faith-Shap need the same coalitions at every fitting point
-                and are left out.
+                at the baseline, as in shapley_agreement.py (stage shapley): all 2^d coalitions, on the
+                first 1000 test rows up to d = 16, 20 at d = 21, 12 at d = 23 and 4 at d = 26, where the
+                2^d evaluations per point limit them; out of reach at d = 81. Shapley-Taylor and
+                Faith-Shap need the same coalitions at every fitting point and are left out. Stage
+                shapley_averaged adds the averaged surrogate model of
+                averaged_surrogate.py, against the same exact values. Its ten models are fitted once per
+                case (averaged_parts) and kept in the cache: averaged_surrogate.py reads them too.
 Times are wall-clock on one thread (stage time: one case at a time on a free core); evaluations are rows
 passed to the model.
 
-One file per case and stage in results/more_datasets/ (resumable); the fitted EBMs are kept in
-cache/more_datasets/ (not results):
+One file per case and stage in results/more_datasets/ (resumable); the fitted EBMs, the exact Shapley
+values and the models of the averaged surrogate model are kept in cache/more_datasets/ (not results):
     python experiments/more_datasets.py --stage core [--datasets a,b] [--models xgb,net] [--seeds 0,1]
     python experiments/more_datasets.py --stage ebm --seeds 0,1,2,3,4 [--budget MINUTES]
     python experiments/more_datasets.py --stage shapley --seeds 0,1,2,3,4      # needs the EBMs of stage ebm
+    python experiments/more_datasets.py --stage shapley_averaged --seeds 0,1,2,3,4
+    python experiments/more_datasets.py --stage xgb2 --seeds 0,1,2,3,4         # XGBoost of depth two (needs stage shapley)
     python experiments/more_datasets.py --stage levels --datasets bike,adult,bank,credit --seeds 0,1,2,3,4
     python experiments/more_datasets.py --stage time --datasets superconductivity   # seed 0, alone
     python experiments/more_datasets.py --stage median         # seed 0: baseline at the median of each numeric variable
@@ -61,7 +68,8 @@ warnings.simplefilter("ignore")
 from common import (Split, train_mlp, fit_subsample, Tee, TAU2, NFIT, SEEDS, TEST_SIZE, SPLIT_SEED,
                     XGB_CALIFORNIA, RESULTS, ROOT)
 import harsanyi_ar.dividends as _dividends
-from harsanyi_ar import HarsanyiARSurrogate, TorchModel
+from harsanyi_ar import AveragedSurrogate, HarsanyiARSurrogate, TorchModel
+from harsanyi_ar.averaged import dividends_at
 from harsanyi_ar.dividends import compute_dividends
 from ale2_fidelity import ALE2
 
@@ -70,8 +78,10 @@ DATASETS = ("bike", "adult", "bank", "house_16H", "cpu_act", "credit", "pol", "s
 MODELS = ("xgb", "net")
 CHEAP = ("dividends", "ALE", "surrogate")
 N_TEST = 2000
+M_AVERAGED = 10                                          # models of the averaged surrogate model, as in averaged_surrogate.py
 OUT = os.path.join(RESULTS, "more_datasets")
-CACHE = os.path.join(ROOT, "cache", "more_datasets")     # fitted EBMs, to reuse them (not results)
+AVERAGED = os.path.join(RESULTS, "averaged_surrogate")   # the averaged surrogate model on the same cases (averaged_surrogate.py)
+CACHE = os.path.join(ROOT, "cache", "more_datasets")     # fitted EBMs, exact Shapley values and averaged models (not results)
 
 
 # ------------------------------------------------------------------ data
@@ -178,7 +188,7 @@ class Counted:
 
 def n_shapley(d):
     """Test points at which the exact Shapley values are computed (2^d evaluations each); 0: out of reach."""
-    return 200 if d <= 16 else 20 if d <= 21 else 12 if d <= 23 else 4 if d <= 26 else 0
+    return 1000 if d <= 16 else 20 if d <= 21 else 12 if d <= 23 else 4 if d <= 26 else 0
 
 
 def exact_shapley(f, X, b, chunk_rows=400_000):
@@ -208,6 +218,22 @@ def exact_shapley(f, X, b, chunk_rows=400_000):
     return phi, float(np.abs(phi.sum(axis=1) - (v_full - v_empty)).max())
 
 
+def reference(job, f, X, b):
+    """exact_shapley for a case and the seconds it took, kept in cache/more_datasets/: the stages shapley
+    and shapley_averaged compare with the same values."""
+    path = os.path.join(CACHE, f"shapley_{name_of(job)}.npz")
+    if os.path.exists(path):
+        z = np.load(path)
+        if z["phi"].shape == X.shape:
+            return z["phi"], float(z["efficiency"]), float(z["seconds"])
+    t = time.time()
+    phi, eff = exact_shapley(f, X, b)
+    seconds = time.time() - t
+    os.makedirs(CACHE, exist_ok=True)
+    np.savez(path, phi=phi, efficiency=eff, seconds=seconds)
+    return phi, eff, seconds
+
+
 def order_two_shapley(c1, c2, pairs):
     """Shapley values of an order-two model from its components at the baseline, eq. (shapley)."""
     phi = c1.copy()
@@ -220,6 +246,43 @@ def order_two_shapley(c1, c2, pairs):
 # ------------------------------------------------------------------ one case
 def name_of(job):
     return f"{job[0]}_{job[1]}_seed{job[2]}"
+
+
+def averaged_parts(job):
+    """The ten models of the averaged surrogate model of a case, those of "both" in averaged_surrogate.py,
+    fitted once and kept in cache/more_datasets/. Per model: its residuals at the fitting rows, its
+    predictions at the test rows and, where the exact Shapley values are within reach, its Shapley values
+    at the baseline at the same test points. Also the weights of the fit, the predictions of the base
+    model at the test rows and `gap`, the largest difference between the prediction of a model and the sum
+    of its dividends at the baseline, in standard deviations of the base model. A cached case whose Shapley
+    values are at another number of points than n_shapley is fitted again."""
+    path = os.path.join(CACHE, f"averaged_{name_of(job)}.npz")
+    if os.path.exists(path):
+        A = dict(np.load(path))
+        if "shapley" not in A or A["shapley"].shape[1] == n_shapley(A["shapley"].shape[2]):
+            return A
+    t = time.time()
+    dataset, which, seed = job
+    sp, cat_idx, b = load_more(dataset)
+    f0 = base_model(sp, cat_idx, which, seed)
+    Xfit = sp.Ztr[fit_subsample(len(sp.Ztr), NFIT, seed)]
+    Zt = sp.Zte[:N_TEST]
+    rows = np.random.RandomState(1000 + seed).permutation(len(Xfit))[:M_AVERAGED]
+    avg = AveragedSurrogate(f0, b, Xfit[rows], fixed=cat_idx, n_bins=None, tau2_method=TAU2).fit(Xfit)
+    parts = {"weights": avg.weights, "residuals": avg.residuals(Xfit), "rows": rows, "model": f0(Zt),
+             "predictions": np.array([m.predict(Zt) for m in avg.models])}
+    ns = n_shapley(sp.d)
+    if ns:
+        phi, gap = [], 0.0
+        for m, p in zip(avg.models, parts["predictions"]):
+            v, c1, c2 = dividends_at(m, Zt[:ns], b)
+            phi.append(order_two_shapley(c1, c2, avg.pairs))
+            gap = max(gap, float(np.max(np.abs(v + c1.sum(axis=1) + c2.sum(axis=1) - p[:ns]))))
+        parts["shapley"], parts["gap"] = np.array(phi), gap / float(np.std(parts["model"]))
+    parts["seconds"] = time.time() - t
+    os.makedirs(CACHE, exist_ok=True)
+    np.savez(path, **parts)
+    return parts
 
 
 def run(job, stage):
@@ -258,29 +321,52 @@ def run(job, stage):
         ale = ALE2(f, categorical=cat).fit(Xfit)
         rec["ALE:fit_s"], rec["ALE:fit_rows"] = time.time() - t, f.rows
         rec["ALE:fid"] = fid(ale.predict_surrogate(Zt))
-    elif stage == "shapley":
-        # local attributions of the four explanations against the exact Shapley values of the model, as in
-        # shapley_agreement.py; the EBM is the one fitted by --stage ebm (read from the cache)
+    elif stage in ("shapley", "shapley_averaged"):
+        # local attributions against the exact Shapley values of the model, as in shapley_agreement.py
         ns = n_shapley(sp.d)
         ebm_path = os.path.join(CACHE, f"ebm_{name_of(job)}.pkl")
-        if ns == 0 or not os.path.exists(ebm_path):
-            print(f"shapley {name_of(job)}: skipped ({'2^d out of reach' if ns == 0 else 'no fitted EBM'})", flush=True)
+        if ns == 0 or (stage == "shapley" and not os.path.exists(ebm_path)):
+            print(f"{stage} {name_of(job)}: skipped ({'2^d out of reach' if ns == 0 else 'no fitted EBM'})", flush=True)
             return
         Zs = Zt[:ns]
-        t = time.time()
-        phi, eff = exact_shapley(f0, Zs, b)
-        rec["n_shapley"], rec["efficiency"], rec["exact_s"] = len(Zs), eff, time.time() - t
+        phi, eff, seconds = reference(job, f0, Zs, b)
+        rec["n_shapley"], rec["efficiency"], rec["exact_s"] = len(Zs), eff, seconds
         rec["var_phi"] = float(np.var(phi, axis=0).sum())
-        sur = HarsanyiARSurrogate(f0, b, None, TAU2).fit(Xfit)
-        ale = ALE2(f0).fit(Xfit)
-        with open(ebm_path, "rb") as fh:
-            ebm = pickle.load(fh)
-        parts = {"dividends": compute_dividends(f0, Zs, b), "ALE": compute_dividends(ale.predict_surrogate, Zs, b),
-                 "EBM": compute_dividends(lambda A: ebm.predict(np.asarray(A, float)), Zs, b),
-                 "surrogate": sur.components(Zs)}
+        if stage == "shapley":                              # the EBM is the one fitted by --stage ebm (read from the cache)
+            sur = HarsanyiARSurrogate(f0, b, None, TAU2).fit(Xfit)
+            ale = ALE2(f0).fit(Xfit)
+            with open(ebm_path, "rb") as fh:
+                ebm = pickle.load(fh)
+            parts = {"dividends": compute_dividends(f0, Zs, b), "ALE": compute_dividends(ale.predict_surrogate, Zs, b),
+                     "EBM": compute_dividends(lambda A: ebm.predict(np.asarray(A, float)), Zs, b),
+                     "surrogate": sur.components(Zs)}
+        else:                                               # the model "both" of averaged_surrogate.py
+            A = averaged_parts(job)
+            parts = {}
+            # with the weights of the fit and, as "plain", with equal weights
+            for m_, w in (("averaged", A["weights"]), ("plain", np.full(M_AVERAGED, 1.0 / M_AVERAGED))):
+                rec[f"{m_}:fid"] = fid(w @ A["predictions"])
+                rec[f"{m_}:sse"] = float(np.mean((np.tensordot(w, A["shapley"], axes=1) - phi) ** 2, axis=0).sum())
+                rec[f"{m_}:dist"] = float(np.sqrt(rec[f"{m_}:sse"] / rec["var_phi"]))
+            rec["weights"] = A["weights"]
         for m_, (_, c1, c2, pairs) in parts.items():
             rec[f"{m_}:sse"] = float(np.mean((order_two_shapley(c1, c2, pairs) - phi) ** 2, axis=0).sum())
             rec[f"{m_}:dist"] = float(np.sqrt(rec[f"{m_}:sse"] / rec["var_phi"]))
+    elif stage == "xgb2":
+        from cheap_distillation import fit_xgb2
+        t = time.time()
+        m = fit_xgb2(Xfit, f0(Xfit), seed)
+        rec["XGB2:fit_s"], rec["XGB2:fit_rows"] = time.time() - t, len(Xfit)
+        p = lambda A: m.predict(np.asarray(A, np.float32)).astype(float)
+        rec["XGB2:fid"] = fid(p(Zt))
+        ns = n_shapley(sp.d)
+        if ns and os.path.exists(os.path.join(CACHE, f"shapley_{name_of(job)}.npz")):
+            Zs = Zt[:ns]
+            phi, eff, _ = reference(job, f0, Zs, b)
+            rec["var_phi"] = float(np.var(phi, axis=0).sum())
+            _, c1, c2, pairs = compute_dividends(p, Zs, b)
+            rec["XGB2:sse"] = float(np.mean((order_two_shapley(c1, c2, pairs) - phi) ** 2, axis=0).sum())
+            rec["XGB2:dist"] = float(np.sqrt(rec["XGB2:sse"] / rec["var_phi"]))
     else:
         from interpret.glassbox import ExplainableBoostingRegressor
         t = time.time()
@@ -294,7 +380,7 @@ def run(job, stage):
     os.makedirs(OUT, exist_ok=True)
     np.savez(path, **{k: np.asarray(v) for k, v in rec.items()})
     print(f"{stage} {name_of(job)}: {time.time() - t00:.0f} s  " +
-          "  ".join(f"{k.split(':')[0]} {float(v):.3f}" for k, v in rec.items() if k.endswith((":fid", ":dist"))), flush=True)
+          "  ".join(f"{k.replace(':', ' ')} {float(v):.3f}" for k, v in rec.items() if k.endswith((":fid", ":dist"))), flush=True)
 
 
 # ------------------------------------------------------------------ summary
@@ -403,6 +489,7 @@ CITES = {"bike": "fanaee2014event", "adult": "kohavi1996scaling", "bank": "moro2
          "cpu_act": "olson2017pmlb", "credit": "yeh2009comparisons", "pol": "olson2017pmlb",
          "superconductivity": "hamidieh2018data"}
 ORDER4 = ("dividends", "ALE", "EBM", "surrogate")
+ORDER5 = ORDER4 + ("averaged",)
 
 
 def table_values():
@@ -421,21 +508,87 @@ def table_values():
                     info = {"d": int(rc["d"]), "n": int(rc["n"]), "cat": int(rc["n_categorical"])}
                 if os.path.exists(e):
                     V["EBM"][sd] = float(dict(np.load(e))["EBM:fid"])
+                x2 = os.path.join(OUT, f"xgb2_{ds}_{w}_seed{sd}.npz")
+                if os.path.exists(x2):
+                    V.setdefault("XGB2", {})[sd] = float(dict(np.load(x2))["XGB2:fid"])
+                a = os.path.join(AVERAGED, f"{ds}_{w}_seed{sd}.npz")
+                if os.path.exists(a):
+                    ra = np.load(a)
+                    if "both:weights" in ra:                 # the weighted mean and, as "plain", the mean with equal weights
+                        V.setdefault("averaged", {})[sd] = float(ra["both:fid"])
+                        V.setdefault("plain", {})[sd] = float(ra["both:plain"])
             if info and V["EBM"]:
                 T[(ds, w)] = (V, info)
     return T
 
 
-def _verdict(V):
-    """The surrogate against the most faithful of the other three (by mean): paired by seed when the EBM
-    has every seed; otherwise by the means, flagged."""
+def _verdict(V, model="surrogate"):
+    """The surrogate model, or the averaged surrogate model, against the most faithful of the dividends alone,
+    ALE and the EBM (by mean): paired by seed when both have every seed; otherwise by the means, flagged."""
     mean = {m: float(np.mean(list(V[m].values()))) for m in ORDER4}
     best = max((m for m in ORDER4 if m != "surrogate"), key=lambda m: mean[m])
-    common = sorted(set(V["surrogate"]) & set(V[best]))
+    common = sorted(set(V[model]) & set(V[best]))
     if len(common) == len(SEEDS):
-        return _word([V["surrogate"][sd] for sd in common], [V[best][sd] for sd in common]), False
-    diff = mean["surrogate"] - mean[best]
+        return _word([V[model][sd] for sd in common], [V[best][sd] for sd in common]), False
+    diff = float(np.mean(list(V[model].values()))) - mean[best]
     return ("tie" if abs(diff) < 0.001 else "better" if diff > 0 else "worse"), True
+
+
+def averaged_model():
+    """The averaged surrogate model of averaged_surrogate.py on the cases of the table: its fidelity, against
+    the most faithful of the other three and against the surrogate model, paired by seed over its seeds; and
+    in the place of the surrogate model in the comparisons of four, as in the figure of the paper."""
+    T = table_values()
+    out = Tee("more_datasets_averaged.txt")
+    out("the averaged surrogate model (M = 10, each model a fitting row as baseline and its own grid, the grids of the categorical")
+    out("variables not shifted, weights with the smallest squared error on the fitting sample): fidelity, mean over its seeds,")
+    out("against the most faithful of the dividends alone, ALE and the EBM, and against the surrogate model, paired by seed")
+    out("(with one seed: the difference of the means). plain: the same ten models with equal weights.")
+    out(f"  {'case':24s} {'seeds':>5s} {'surrogate':>10s} {'averaged':>9s} {'best other':>16s} {'vs best':>8s} {'vs surrogate':>13s} {'plain':>7s}")
+    counts = {w: {"vs best": [], "vs surrogate": []} for w in MODELS}
+    for (ds, w), (V, info) in T.items():
+        if "averaged" not in V:
+            continue
+        A = V["averaged"]
+        seeds = sorted(A)
+        mean = {m: float(np.mean(list(V[m].values()))) for m in ORDER4}
+        best = max((m for m in ORDER4 if m != "surrogate"), key=lambda m: mean[m])
+        word, flag = _verdict(V, "averaged")
+        if len(seeds) == len(SEEDS):
+            vs_sur = _word([A[sd] for sd in seeds], [V["surrogate"][sd] for sd in seeds])
+        else:
+            diff = float(np.mean([A[sd] - V["surrogate"][sd] for sd in seeds]))
+            vs_sur = "tie" if abs(diff) < 0.001 else "better" if diff > 0 else "worse"
+        counts[w]["vs best"].append(word)
+        counts[w]["vs surrogate"].append(vs_sur)
+        sur = float(np.mean([V["surrogate"][sd] for sd in seeds]))
+        out(f"  {ds + ' ' + w:24s} {len(seeds):5d} {sur:10.3f} {np.mean(list(A.values())):9.3f} {best + f' {mean[best]:.3f}':>16s} "
+            f"{word + (' (means)' if flag else ''):>8s} {vs_sur:>13s} {np.mean(list(V['plain'].values())):7.3f}")
+    for w in MODELS:
+        for key, ws in counts[w].items():
+            if ws:
+                out(f"  {w}, {key}: " + ", ".join(f"{k} {ws.count(k)}" for k in ("better", "tie", "worse") if ws.count(k)))
+    # in the place of the surrogate model in the comparisons of four of who_wins and who_is_closest
+    place = tuple(m for m in ORDER4 if m != "surrogate") + ("averaged",)
+    att = {k: R for k, R in attribution_values().items() if all("averaged" in r for r in R.values())}
+    out("\nin the place of the surrogate model in the comparison of four, by base model: cases in which each of the two is")
+    out("the most faithful (mean fidelity within 0.001 of the highest) and has the closest attributions (mean distance to")
+    out("the exact Shapley values within 0.005 of the smallest), and the same counts for the EBM with each of the two")
+    for w in MODELS:
+        F = [{m: float(np.mean(list(V[m].values()))) for m in ORDER5} for (ds, ww), (V, _) in T.items()
+             if ww == w and "averaged" in V]
+        D = [{m: float(np.mean([r[m] for r in R.values()])) for m in ORDER5} for (ds, ww), R in att.items() if ww == w]
+        for what, cases, tie, sign in (("most faithful", F, 0.001, 1), ("closest attributions", D, 0.005, -1)):
+            first = lambda m, names: sum(sign * V[m] >= max(sign * V[q] for q in names) - tie for V in cases)
+            out(f"  {w}, {what}, of {len(cases)}: surrogate model {first('surrogate', ORDER4)}, averaged surrogate model "
+                f"{first('averaged', place)}, EBM {first('EBM', ORDER4)} and {first('EBM', place)}")
+    if att:
+        out("distance of the local attributions to the exact Shapley values, mean over the seeds:")
+        out(f"  {'case':22s} {'surrogate':>10s} {'averaged':>9s} {'plain':>7s} {'closest of the four with the averaged surrogate model':>55s}")
+        for (ds, w), R in att.items():
+            mean = {m: float(np.mean([r[m] for r in R.values()])) for m in ORDER5 + ("plain",)}
+            best = [m for m in place if mean[m] <= min(mean[q] for q in place) + 0.005]
+            out(f"  {ds + ' ' + w:22s} {mean['surrogate']:10.3f} {mean['averaged']:9.3f} {mean['plain']:7.3f} {', '.join(best):>55s}")
 
 
 def who_wins(tie=0.001):
@@ -464,16 +617,23 @@ def who_wins(tie=0.001):
 
 
 def attribution_values():
-    """Per case, the distance of the attributions of each explanation to the exact Shapley values, by seed."""
+    """Per case, the distance of the attributions of each explanation to the exact Shapley values, by seed;
+    with the averaged surrogate model where stage shapley_averaged has been run."""
     T = {}
     for ds in DATASETS:
         for w in MODELS:
             R = {}
             for sd in SEEDS:
-                f = os.path.join(OUT, f"shapley_{ds}_{w}_seed{sd}.npz")
+                f, a = (os.path.join(OUT, f"{st}_{ds}_{w}_seed{sd}.npz") for st in ("shapley", "shapley_averaged"))
                 if os.path.exists(f):
                     r = dict(np.load(f))
                     R[sd] = {m: float(r[f"{m}:dist"]) for m in ORDER4} | {"n": int(r["n_shapley"]), "eff": float(r["efficiency"])}
+                    if os.path.exists(a):
+                        ra = np.load(a)
+                        R[sd]["averaged"], R[sd]["plain"] = float(ra["averaged:dist"]), float(ra["plain:dist"])
+                    x2 = os.path.join(OUT, f"xgb2_{ds}_{w}_seed{sd}.npz")
+                    if os.path.exists(x2) and "XGB2:dist" in np.load(x2):
+                        R[sd]["XGB2"] = float(np.load(x2)["XGB2:dist"])
             if R:
                 T[(ds, w)] = R
     return T
@@ -488,7 +648,7 @@ def who_is_closest(tie=0.005):
         return
     out = Tee("more_datasets_attributions.txt")
     out("distance of the local attributions to the exact Shapley values of the model, mean over the seeds "
-        "(points per seed: 200 up to d = 16, 20 at d = 21, 12 at d = 23, 4 at d = 26; d = 81 is out of reach)")
+        "(test points: 1000 up to d = 16, 20 at d = 21, 12 at d = 23, 4 at d = 26; d = 81 is out of reach)")
     out(f"  {'case':22s} {'seeds':>5s} {'points':>6s} " + " ".join(f"{m:>10s}" for m in ORDER4) + "   closest")
     wins = {w: {m: [] for m in ORDER4} for w in MODELS}
     for (ds, w), R in T.items():
@@ -507,7 +667,8 @@ def who_is_closest(tie=0.005):
 
 
 def latex():
-    """Rows of the table of the appendix (tab:datos). A dagger marks an EBM with fewer than five seeds."""
+    """Rows of the table of the appendix (tab:datos), columns: dividends, ALE, EBM, XGBoost of depth two,
+    surrogate, averaged surrogate. A dagger marks a mean over fewer than five seeds."""
     T = table_values()
     num = lambda v: f"${v:.3f}$" if v >= 0 else f"$-{abs(v):.3f}$"
     for ds in DATASETS:
@@ -517,23 +678,51 @@ def latex():
         r = got[0][1]
         n = f"{r['n']:,}".replace(",", r"\,")
         cat = f", ${r['cat']}$ categorical" if r["cat"] else ""
-        print(rf"\multicolumn{{6}}{{@{{}}l}}{{\emph{{{TITLES[ds]}}}: ${n}$ rows, ${r['d']}$ variables{cat} \citep{{{CITES[ds]}}}}}\\")
+        print(rf"\multicolumn{{7}}{{@{{}}l}}{{\emph{{{TITLES[ds]}}}: ${n}$ rows, ${r['d']}$ variables{cat} \citep{{{CITES[ds]}}}}}\\")
         for w, label in (("xgb", "XGBoost"), ("net", "network")):
             if (ds, w) not in T:
                 continue
             V = T[(ds, w)][0]
-            mean = {m: float(np.mean(list(V[m].values()))) for m in ORDER4}
-            top = max(mean.values())
-            word, flag = _verdict(V)
+            columns = ORDER4 + tuple(m for m in ("XGB2", "averaged") if m in V)
+            mean = {m: float(np.mean(list(V[m].values()))) for m in columns}
+            shown = {m: float(f"{v:.3f}") for m, v in mean.items()}        # the rule of the caption, on the printed values
+            top = max(shown.values())
             cells = []
-            for m in ORDER4:
-                c = rf"$\mathbf{{{mean[m]:.3f}}}$" if mean[m] >= top - 0.001 else num(mean[m])
-                if m == "EBM" and len(V["EBM"]) < len(SEEDS):
+            for m in ("dividends", "ALE", "EBM", "XGB2", "surrogate", "averaged"):
+                if m not in mean:
+                    cells.append("---")
+                    continue
+                c = rf"$\mathbf{{{mean[m]:.3f}}}$" if top - shown[m] <= 0.001 + 1e-9 else num(mean[m])
+                if m in ("EBM", "averaged") and len(V[m]) < len(SEEDS):
                     c = c[:-1] + r"^{\dagger}$"
                 cells.append(c)
-            print(f"{label} & " + " & ".join(cells) + f" & {word}" + (r"$^{\dagger}$" if flag else "") + " \\\\")
+            print(f"{label} & " + " & ".join(cells) + " \\\\")
         if ds != DATASETS[-1]:
             print(r"\addlinespace[2pt]")
+
+
+def fit_times():
+    """Fit time of each model of order two over that of the surrogate model on the same case (stage core),
+    every case and seed where both were timed: the EBM (stage ebm), XGBoost of depth two (stage xgb2) and the
+    averaged surrogate model (averaged_surrogate.py). Times include the evaluations of the base model."""
+    out = Tee("more_datasets_times.txt")
+    out("fit time over that of the surrogate model on the same case and seed, one thread: median [min, max] over the cases")
+    ratios = {"EBM": [], "XGB2": [], "averaged": []}
+    for ds in DATASETS:
+        for w in MODELS:
+            for sd in SEEDS:
+                c = os.path.join(OUT, f"core_{ds}_{w}_seed{sd}.npz")
+                if not os.path.exists(c):
+                    continue
+                base = float(np.load(c)["surrogate:fit_s"])
+                for m, path, key in (("EBM", os.path.join(OUT, f"ebm_{ds}_{w}_seed{sd}.npz"), "EBM:fit_s"),
+                                     ("XGB2", os.path.join(OUT, f"xgb2_{ds}_{w}_seed{sd}.npz"), "XGB2:fit_s"),
+                                     ("averaged", os.path.join(AVERAGED, f"{ds}_{w}_seed{sd}.npz"), "both:seconds")):
+                    if os.path.exists(path) and key in np.load(path):
+                        ratios[m].append(float(np.load(path)[key]) / base)
+    for m, r in ratios.items():
+        if r:
+            out(f"  {m:9s} {len(r):3d} fits   {np.median(r):7.3f}  [{np.min(r):.3f}, {np.max(r):.3f}]")
 
 
 def jobs(datasets, seeds):
@@ -543,7 +732,8 @@ def jobs(datasets, seeds):
 if __name__ == "__main__":
     import argparse
     ap = argparse.ArgumentParser()
-    ap.add_argument("--stage", choices=("core", "ebm", "levels", "median", "qt", "time", "shapley", "allrows"), default="core")
+    ap.add_argument("--stage", choices=("core", "ebm", "levels", "median", "qt", "time", "shapley", "shapley_averaged",
+                                        "allrows", "xgb2"), default="core")
     ap.add_argument("--datasets", default=",".join(DATASETS))
     ap.add_argument("--models", default=",".join(MODELS))
     ap.add_argument("--seeds", default="")
@@ -557,6 +747,8 @@ if __name__ == "__main__":
         summary()
         who_wins()
         who_is_closest()
+        averaged_model()
+        fit_times()
     elif a.latex:
         latex()
     else:

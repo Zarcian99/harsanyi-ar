@@ -190,8 +190,7 @@ main <- function(args) {
   manifest <- file.path(opt$cases, "cases.csv")
   if (!file.exists(manifest)) {
     stop("no exported models: ", normalizePath(manifest, mustWork = FALSE), " does not exist.\n",
-         "  The folder data/glex/ comes in the checkpoint (codigo/harsanyi-ar/data/glex/); git does not keep it\n",
-         "  (.gitignore). Copy it into this repository, or write it again from the root of the repository with\n",
+         "  git does not keep the folder data/glex/ (.gitignore). Write it from the root of the repository with\n",
          "  python experiments/glex_compare.py --stage export", call. = FALSE)
   }
   check_packages()

@@ -76,7 +76,7 @@ def baselines(out):
 def xgb_rows(out, seeds):
     import xgboost as xgb
 
-    out(f"\n== XGBoost black box and our system on XGBoost  ==")
+    out("\n== XGBoost black box and our system on XGBoost  ==")
     ca = load("california")
     R = {k: [] for k in ("bb", "sys", "fid", "fid_div", "kappa")}
     for seed in seeds:
@@ -133,7 +133,7 @@ def xgb_rows(out, seeds):
 def net_rows(out, seeds):
     from harsanyi_ar import TorchModel
 
-    out(f"\n== Our system on the softplus network  ==")
+    out("\n== Our system on the softplus network  ==")
     ca = load("california")
     R = {k: [] for k in ("net", "sys", "fid", "fid_div")}
     for seed in seeds:
@@ -186,7 +186,7 @@ def net_rows(out, seeds):
 def ebm_rows(out, seeds):
     from interpret.glassbox import ExplainableBoostingRegressor, ExplainableBoostingClassifier
 
-    out(f"\n== EBM (default hyperparameters) ==")
+    out("\n== EBM (default hyperparameters) ==")
     bc, wi = load("cancer"), load("wine")
     auc = [roc_auc_score(bc.yte, ExplainableBoostingClassifier(random_state=s).fit(bc.Xtr, bc.ytr)
                          .predict_proba(bc.Xte)[:, 1]) for s in seeds]

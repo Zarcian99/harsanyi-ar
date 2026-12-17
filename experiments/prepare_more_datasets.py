@@ -1,7 +1,7 @@
 """
 Prepare the additional data sets of more_datasets.py from their downloaded files.
 
-    python -I experiments/prepare_more_datasets.py RAW_DIR        # writes data/more/<name>.npz
+    python experiments/prepare_more_datasets.py RAW_DIR           # writes data/more/<name>.npz
 
 RAW_DIR holds one folder per data set with the file as downloaded (the files are read as data only;
 run with -I). Sources, all reached through GitHub:

@@ -1,58 +1,59 @@
-distance of the local attributions to the exact Shapley values of the model, / sd of the exact values (0.1 = a tenth of their size); methods complete in every case: ['dividends', 'ALE', 'EBM', 'surrogate']
+distance of the local attributions to the exact Shapley values of the model, / sd of the exact values (0.1 = a tenth of their size); methods complete in every case: ['dividends', 'ALE', 'EBM', 'XGB2', 'surrogate']
 
-case                    dividends        ALE        EBM  surrogate   closest (within 0.005)      fidelity: dividends       ALE       EBM surrogate
-california, xgb             0.082      0.175      0.151      0.074   surrogate                       0.958     0.959     0.981     0.988
-california, net             0.108      0.140      0.278      0.065   surrogate                       0.878     0.943     0.986     0.986
-cancer, xgb                 0.069      0.541      0.372      0.065   dividends, surrogate            0.991     0.974     0.987     0.996
-cancer, net                 0.078      0.076      0.363      0.032   surrogate                       0.992     0.996     0.988     1.000
-wine, xgb                   0.000      0.283      0.604      0.000   dividends, surrogate            1.000     0.979     0.941     1.000
-wine, net                   0.037      0.083      0.219      0.023   surrogate                       0.998     0.997     0.992     1.000
-random 00, xgb              0.088      0.134      0.117      0.082   surrogate                       0.976     0.979     0.981     0.987  rho 0.05, max order 6
-random 00, net              0.177      0.151      0.182      0.122   surrogate                       0.869     0.962     0.954     0.969  rho 0.05, max order 6
-random 01, xgb              0.073      0.113      0.100      0.059   surrogate                       0.981     0.984     0.989     0.993  rho 0.38, max order 8
-random 01, net              0.268      0.133      0.129      0.088   surrogate                       0.596     0.980     0.981     0.985  rho 0.38, max order 8
-random 02, xgb              0.128      0.131      0.110      0.057   surrogate                       0.922     0.984     0.994     0.995  rho 0.73, max order 8
-random 02, net              0.387      0.078      0.134      0.066   surrogate                       0.521     0.994     0.993     0.990  rho 0.73, max order 8
-random 03, xgb              0.088      0.148      0.135      0.074   surrogate                       0.980     0.977     0.986     0.993  rho 0.23, max order 8
-random 03, net              0.266      0.183      0.200      0.143   surrogate                       0.673     0.970     0.965     0.976  rho 0.23, max order 8
-random 04, xgb              0.148      0.117      0.111      0.068   surrogate                       0.952     0.992     0.995     0.994  rho 0.71, max order 8
-random 04, net              0.417      0.100      0.131      0.082   surrogate                       0.711     0.994     0.995     0.991  rho 0.71, max order 8
-random 05, xgb              0.098      0.157      0.125      0.065   surrogate                       0.971     0.977     0.989     0.988  rho 0.64, max order 8
-random 05, net              0.330      0.118      0.154      0.096   surrogate                       0.513     0.981     0.979     0.983  rho 0.64, max order 8
-random 06, xgb              0.081      0.142      0.164      0.086   dividends, surrogate            0.976     0.979     0.982     0.991  rho 0.04, max order 8
-random 06, net              0.148      0.146      0.193      0.114   surrogate                       0.913     0.968     0.955     0.978  rho 0.04, max order 8
-random 07, xgb              0.326      0.141      0.191      0.105   surrogate                       0.711     0.986     0.994     0.990  rho 0.90, max order 8
-random 07, net              1.908      0.117      0.252      0.310   ALE                           -21.373     0.989     0.993     0.514  rho 0.90, max order 8
-random 08, xgb              0.079      0.147      0.110      0.065   surrogate                       0.975     0.980     0.989     0.993  rho 0.34, max order 8
-random 08, net              0.193      0.114      0.131      0.089   surrogate                       0.814     0.988     0.985     0.989  rho 0.34, max order 8
-random 09, xgb              0.092      0.117      0.098      0.060   surrogate                       0.964     0.989     0.991     0.993  rho 0.59, max order 7
-random 09, net              0.294      0.107      0.136      0.086   surrogate                       0.448     0.982     0.984     0.984  rho 0.59, max order 7
-random 10, xgb              0.053      0.170      0.105      0.055   dividends, surrogate            0.992     0.978     0.990     0.995  rho 0.28, max order 8
-random 10, net              0.091      0.075      0.110      0.056   surrogate                       0.969     0.992     0.986     0.994  rho 0.28, max order 8
-random 11, xgb              0.072      0.138      0.129      0.075   dividends, surrogate            0.982     0.981     0.986     0.992  rho 0.06, max order 5
-random 11, net              0.142      0.130      0.165      0.109   surrogate                       0.941     0.976     0.969     0.980  rho 0.06, max order 5
-random 12, xgb              0.235      0.129      0.133      0.077   surrogate                       0.532     0.985     0.988     0.984  rho 0.80, max order 8
-random 12, net              0.550      0.083      0.195      0.075   surrogate                      -2.031     0.986     0.986     0.973  rho 0.80, max order 8
-random 13, xgb              0.119      0.128      0.123      0.064   surrogate                       0.927     0.979     0.987     0.991  rho 0.51, max order 6
-random 13, net              0.329      0.146      0.161      0.096   surrogate                       0.642     0.973     0.978     0.981  rho 0.51, max order 6
-random 14, xgb              0.122      0.148      0.142      0.081   surrogate                       0.974     0.987     0.994     0.995  rho 0.66, max order 8
-random 14, net              0.318      0.095      0.145      0.081   surrogate                       0.714     0.995     0.995     0.993  rho 0.66, max order 8
-random 15, xgb              0.209      0.157      0.135      0.082   surrogate                       0.856     0.984     0.993     0.992  rho 0.77, max order 6
-random 15, net              0.413      0.116      0.181      0.083   surrogate                       0.577     0.987     0.991     0.991  rho 0.77, max order 6
-random 16, xgb              0.061      0.103      0.104      0.057   dividends, surrogate            0.987     0.987     0.988     0.994  rho 0.14, max order 6
-random 16, net              0.098      0.086      0.103      0.063   surrogate                       0.945     0.990     0.987     0.993  rho 0.14, max order 6
-random 17, xgb              0.175      0.122      0.135      0.069   surrogate                       0.897     0.985     0.991     0.991  rho 0.75, max order 8
-random 17, net              0.998      0.095      0.187      0.124   ALE                            -6.737     0.985     0.987     0.936  rho 0.75, max order 8
-random 18, xgb              0.178      0.111      0.121      0.069   surrogate                       0.830     0.989     0.994     0.993  rho 0.86, max order 8
-random 18, net              0.866      0.093      0.190      0.115   ALE                            -2.995     0.989     0.992     0.957  rho 0.86, max order 8
-random 19, xgb              0.076      0.125      0.116      0.076   dividends, surrogate            0.979     0.980     0.983     0.991  rho 0.07, max order 7
-random 19, net              0.154      0.138      0.171      0.113   surrogate                       0.902     0.969     0.958     0.972  rho 0.07, max order 7
+case                    dividends        ALE        EBM       XGB2  surrogate   closest (within 0.005)      fidelity: dividends       ALE       EBM      XGB2 surrogate
+california, xgb             0.082      0.175      0.151      0.204      0.074   surrogate                       0.958     0.959     0.981     0.981     0.988
+california, net             0.108      0.140      0.278      0.333      0.065   surrogate                       0.878     0.943     0.986     0.979     0.986
+cancer, xgb                 0.069      0.541      0.372      0.346      0.065   dividends, surrogate            0.991     0.974     0.987     0.988     0.996
+cancer, net                 0.078      0.076      0.363      0.664      0.032   surrogate                       0.992     0.996     0.988     0.975     1.000
+wine, xgb                   0.000      0.283      0.604      0.194      0.000   dividends, surrogate            1.000     0.979     0.941     0.993     1.000
+wine, net                   0.037      0.083      0.219      0.727      0.023   surrogate                       0.998     0.997     0.992     0.944     1.000
+random 00, xgb              0.088      0.134      0.117      0.146      0.082   surrogate                       0.976     0.979     0.981     0.976     0.987  rho 0.05, max order 6
+random 00, net              0.177      0.151      0.182      0.235      0.122   surrogate                       0.869     0.962     0.954     0.942     0.969  rho 0.05, max order 6
+random 01, xgb              0.073      0.113      0.100      0.122      0.059   surrogate                       0.981     0.984     0.989     0.985     0.993  rho 0.38, max order 8
+random 01, net              0.268      0.133      0.129      0.158      0.088   surrogate                       0.596     0.980     0.981     0.973     0.985  rho 0.38, max order 8
+random 02, xgb              0.128      0.131      0.110      0.117      0.057   surrogate                       0.922     0.984     0.994     0.992     0.995  rho 0.73, max order 8
+random 02, net              0.387      0.078      0.134      0.159      0.066   surrogate                       0.521     0.994     0.993     0.990     0.990  rho 0.73, max order 8
+random 03, xgb              0.088      0.148      0.135      0.156      0.074   surrogate                       0.980     0.977     0.986     0.981     0.993  rho 0.23, max order 8
+random 03, net              0.266      0.183      0.200      0.266      0.143   surrogate                       0.673     0.970     0.965     0.947     0.976  rho 0.23, max order 8
+random 04, xgb              0.148      0.117      0.111      0.135      0.068   surrogate                       0.952     0.992     0.995     0.992     0.994  rho 0.71, max order 8
+random 04, net              0.417      0.100      0.131      0.163      0.082   surrogate                       0.711     0.994     0.995     0.992     0.991  rho 0.71, max order 8
+random 05, xgb              0.098      0.157      0.125      0.129      0.065   surrogate                       0.971     0.977     0.989     0.986     0.988  rho 0.64, max order 8
+random 05, net              0.330      0.118      0.154      0.181      0.096   surrogate                       0.513     0.981     0.979     0.968     0.983  rho 0.64, max order 8
+random 06, xgb              0.081      0.142      0.164      0.179      0.086   dividends, surrogate            0.976     0.979     0.982     0.975     0.991  rho 0.04, max order 8
+random 06, net              0.148      0.146      0.193      0.225      0.114   surrogate                       0.913     0.968     0.955     0.946     0.978  rho 0.04, max order 8
+random 07, xgb              0.326      0.141      0.191      0.218      0.105   surrogate                       0.711     0.986     0.994     0.991     0.990  rho 0.90, max order 8
+random 07, net              1.908      0.117      0.252      0.303      0.310   ALE                           -21.373     0.989     0.993     0.989     0.514  rho 0.90, max order 8
+random 08, xgb              0.079      0.147      0.110      0.131      0.065   surrogate                       0.975     0.980     0.989     0.984     0.993  rho 0.34, max order 8
+random 08, net              0.193      0.114      0.131      0.202      0.089   surrogate                       0.814     0.988     0.985     0.974     0.989  rho 0.34, max order 8
+random 09, xgb              0.092      0.117      0.098      0.136      0.060   surrogate                       0.964     0.989     0.991     0.988     0.993  rho 0.59, max order 7
+random 09, net              0.294      0.107      0.136      0.195      0.086   surrogate                       0.448     0.982     0.984     0.974     0.984  rho 0.59, max order 7
+random 10, xgb              0.053      0.170      0.105      0.125      0.055   dividends, surrogate            0.992     0.978     0.990     0.986     0.995  rho 0.28, max order 8
+random 10, net              0.091      0.075      0.110      0.159      0.056   surrogate                       0.969     0.992     0.986     0.975     0.994  rho 0.28, max order 8
+random 11, xgb              0.072      0.138      0.129      0.149      0.075   dividends, surrogate            0.982     0.981     0.986     0.982     0.992  rho 0.06, max order 5
+random 11, net              0.142      0.130      0.165      0.228      0.109   surrogate                       0.941     0.976     0.969     0.957     0.980  rho 0.06, max order 5
+random 12, xgb              0.235      0.129      0.133      0.139      0.077   surrogate                       0.532     0.985     0.988     0.986     0.984  rho 0.80, max order 8
+random 12, net              0.550      0.083      0.195      0.240      0.075   surrogate                      -2.031     0.986     0.986     0.977     0.973  rho 0.80, max order 8
+random 13, xgb              0.119      0.128      0.123      0.144      0.064   surrogate                       0.927     0.979     0.987     0.983     0.991  rho 0.51, max order 6
+random 13, net              0.329      0.146      0.161      0.206      0.096   surrogate                       0.642     0.973     0.978     0.968     0.981  rho 0.51, max order 6
+random 14, xgb              0.122      0.148      0.142      0.171      0.081   surrogate                       0.974     0.987     0.994     0.992     0.995  rho 0.66, max order 8
+random 14, net              0.318      0.095      0.145      0.181      0.081   surrogate                       0.714     0.995     0.995     0.991     0.993  rho 0.66, max order 8
+random 15, xgb              0.209      0.157      0.135      0.169      0.082   surrogate                       0.856     0.984     0.993     0.990     0.992  rho 0.77, max order 6
+random 15, net              0.413      0.116      0.181      0.208      0.083   surrogate                       0.577     0.987     0.991     0.986     0.991  rho 0.77, max order 6
+random 16, xgb              0.061      0.103      0.104      0.136      0.057   dividends, surrogate            0.987     0.987     0.988     0.985     0.994  rho 0.14, max order 6
+random 16, net              0.098      0.086      0.103      0.180      0.063   surrogate                       0.945     0.990     0.987     0.978     0.993  rho 0.14, max order 6
+random 17, xgb              0.175      0.122      0.135      0.153      0.069   surrogate                       0.897     0.985     0.991     0.988     0.991  rho 0.75, max order 8
+random 17, net              0.998      0.095      0.187      0.220      0.124   ALE                            -6.737     0.985     0.987     0.979     0.936  rho 0.75, max order 8
+random 18, xgb              0.178      0.111      0.121      0.153      0.069   surrogate                       0.830     0.989     0.994     0.991     0.993  rho 0.86, max order 8
+random 18, net              0.866      0.093      0.190      0.234      0.115   ALE                            -2.995     0.989     0.992     0.986     0.957  rho 0.86, max order 8
+random 19, xgb              0.076      0.125      0.116      0.173      0.076   dividends, surrogate            0.979     0.980     0.983     0.976     0.991  rho 0.07, max order 7
+random 19, net              0.154      0.138      0.171      0.215      0.113   surrogate                       0.902     0.969     0.958     0.945     0.972  rho 0.07, max order 7
 
 == all: 46 cases
   explanation    median     mean      max  closest in  median fidelity
   dividends       0.145    0.244    1.908      7 of 46            0.918
   ALE             0.129    0.137    0.541      3 of 46            0.984
   EBM             0.136    0.168    0.604      0 of 46            0.987
+  XGB2            0.179    0.209    0.727      0 of 46            0.983
   surrogate       0.076    0.082    0.310     43 of 46            0.991
 
 == data sets: 6 cases
@@ -60,6 +61,7 @@ random 19, net              0.154      0.138      0.171      0.113   surrogate  
   dividends       0.074    0.062    0.108      2 of  6            0.991
   ALE             0.157    0.216    0.541      0 of  6            0.976
   EBM             0.321    0.331    0.604      0 of  6            0.986
+  XGB2            0.340    0.411    0.727      0 of  6            0.980
   surrogate       0.048    0.043    0.074      6 of  6            0.998
 
 == random problems: 40 cases
@@ -67,17 +69,18 @@ random 19, net              0.154      0.138      0.171      0.113   surrogate  
   dividends       0.165    0.271    1.908      5 of 40            0.900
   ALE             0.127    0.125    0.183      3 of 40            0.984
   EBM             0.135    0.144    0.252      0 of 40            0.988
+  XGB2            0.170    0.178    0.303      0 of 40            0.984
   surrogate       0.081    0.088    0.310     37 of 40            0.991
 
 == cases where another explanation is closer than the surrogate model by more than the tie
-  random 07, net         dividends 1.908  ALE 0.117  EBM 0.252  surrogate 0.310  | fidelity: dividends -21.373  ALE 0.989  EBM 0.993  surrogate 0.514  | rho 0.90
-  random 17, net         dividends 0.998  ALE 0.095  EBM 0.187  surrogate 0.124  | fidelity: dividends -6.737  ALE 0.985  EBM 0.987  surrogate 0.936  | rho 0.75
-  random 18, net         dividends 0.866  ALE 0.093  EBM 0.190  surrogate 0.115  | fidelity: dividends -2.995  ALE 0.989  EBM 0.992  surrogate 0.957  | rho 0.86
+  random 07, net         dividends 1.908  ALE 0.117  EBM 0.252  XGB2 0.303  surrogate 0.310  | fidelity: dividends -21.373  ALE 0.989  EBM 0.993  XGB2 0.989  surrogate 0.514  | rho 0.90
+  random 17, net         dividends 0.998  ALE 0.095  EBM 0.187  XGB2 0.220  surrogate 0.124  | fidelity: dividends -6.737  ALE 0.985  EBM 0.987  XGB2 0.979  surrogate 0.936  | rho 0.75
+  random 18, net         dividends 0.866  ALE 0.093  EBM 0.190  XGB2 0.234  surrogate 0.115  | fidelity: dividends -2.995  ALE 0.989  EBM 0.992  XGB2 0.986  surrogate 0.957  | rho 0.86
 
 == fidelity to the model (R^2 on the test set): cases where each explanation is the most faithful (within 0.001)
-  all              dividends 1  ALE 4  EBM 18  surrogate 36  of 46
-  data sets        dividends 1  ALE 0  EBM 1  surrogate 6  of 6
-  random problems  dividends 0  ALE 4  EBM 17  surrogate 30  of 40
+  all              dividends 1  ALE 4  EBM 18  XGB2 0  surrogate 36  of 46
+  data sets        dividends 1  ALE 0  EBM 1  XGB2 0  surrogate 6  of 6
+  random problems  dividends 0  ALE 4  EBM 17  XGB2 0  surrogate 30  of 40
   networks on random problems with rho >= 0.65 (8 cases): ALE more faithful than the surrogate in 7
 
 == the table of the paper: cases in which the surrogate model is the closest of the four to the model (fidelity within 0.001 of the highest; distance of the attributions within 0.005 of the smallest)
@@ -90,6 +93,15 @@ random 19, net              0.154      0.138      0.171      0.113   surrogate  
   correlations of the twenty random problems: [0.04, 0.05, 0.06, 0.07, 0.14, 0.23, 0.28, 0.34, 0.38, 0.51, 0.59, 0.64, 0.66, 0.71, 0.73, 0.75, 0.77, 0.8, 0.86, 0.9]
   cases where the surrogate model is not the most faithful: random 02, net (rho 0.73): surrogate 0.990, best ALE 0.994; random 04, net (rho 0.71): surrogate 0.991, best EBM 0.995; random 07, xgb (rho 0.90): surrogate 0.990, best EBM 0.994; random 07, net (rho 0.90): surrogate 0.514, best EBM 0.993; random 12, xgb (rho 0.80): surrogate 0.984, best EBM 0.988; random 12, net (rho 0.80): surrogate 0.973, best ALE 0.986; random 14, net (rho 0.66): surrogate 0.993, best EBM 0.995; random 15, xgb (rho 0.77): surrogate 0.992, best EBM 0.993; random 17, net (rho 0.75): surrogate 0.936, best EBM 0.987; random 18, net (rho 0.86): surrogate 0.957, best EBM 0.992
   EBM: 70 jobs, fit time per job median 284 s, total 5.8 h (one thread)
+
+== the averaged surrogate model (M = 10) in the place of the surrogate model: the same counts, and those of the EBM with each of the two
+  cases                                       most faithful  closest attributions  median distance  median fidelity   EBM most faithful: with the surrogate model, with the averaged one
+  data sets (the six cases of tab:ale2)             6 of  6               6 of  6            0.045            0.999    1,  0
+  random problems, rho < 0.65                      24 of 24              24 of 24            0.074            0.993    2,  0
+  random problems, rho > 0.65, XGBoost              8 of  8               8 of  8            0.067            0.996    7,  1
+  random problems, rho > 0.65, network              6 of  8               8 of  8            0.077            0.993    8,  4
+  all                                              44 of 46              46 of 46            0.071            0.994   18,  5
+  against the surrogate model, over the 46 cases: fidelity higher by more than 0.001 in 37 and lower in 0, attributions closer by more than 0.005 in 18 and further in 0
 
 efficiency of the exact values, max |sum phi - (f(x) - f(b))| over the cases: 1.7e-13
 random problems: rho from 0.04 to 0.90; 11 of 20 with rho >= 0.5

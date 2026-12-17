@@ -54,12 +54,17 @@ def terrell_scott_bins(n: int) -> int:
     return k
 
 
-def quantile_edges(z: np.ndarray, n_bins: int, node: float | None = None) -> np.ndarray:
+def quantile_edges(z: np.ndarray, n_bins: int, node: float | None = None, shift: float = 0.0) -> np.ndarray:
     """Empirical-quantile bin edges (duplicates collapsed). With `node`, that value (the
     baseline coordinate) is added as a node of the grid, so that every component is exact
     at the baseline: the interpolated dividends vanish there and the re-anchoring
-    (ap_ale_anclaje) reads nu at a node."""
-    q = np.quantile(z, np.linspace(0, 1, n_bins + 1))
+    (ap_ale_anclaje) reads nu at a node. With `shift` in (0, 1) the inner edges move up by
+    that fraction of a bin: the quantiles of levels (i + shift) / n_bins, i = 0, ..., n_bins - 1,
+    between the minimum and the maximum."""
+    levels = np.linspace(0, 1, n_bins + 1)
+    if shift:
+        levels = np.concatenate(([0.0], (np.arange(n_bins) + float(shift)) / n_bins, [1.0]))
+    q = np.quantile(z, levels)
     if node is not None and q[0] <= node <= q[-1]:
         q = np.append(q, node)
     e = np.unique(q)

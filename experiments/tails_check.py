@@ -5,9 +5,12 @@ so the estimated curve could lose range where the data are scarce.
 
 Function f = cos x1 cos x2 cos x3 on independent standard Gaussian inputs in R^4, whose
 corrections are known in closed form. With mu = E[cos X] - 1 and c_j = cos x_j, the residual
-of the order-2 truncation is r = (c1 - 1)(c2 - 1)(c3 - 1), its ANOVA components are
-w_1 = mu^2 (c1 - 1 - mu) and w_12 = mu (c1 - 1 - mu)(c2 - 1 - mu), and the corrections,
-eq. (ar), are AR_1 = w_1 - w_1(0) = mu^2 (c1 - 1) and AR_12 = mu [(c1 - 1 - mu)(c2 - 1 - mu) - mu^2].
+of the order-2 truncation is r = (c1 - 1)(c2 - 1)(c3 - 1) and its ANOVA components are
+w_1 = mu^2 (c1 - 1 - mu) and w_12 = mu (c1 - 1 - mu)(c2 - 1 - mu). The corrections, eq. (ar), are
+the dividends at the baseline 0 of mu^3 + sum_j w_j + sum_{j<l} w_jl:
+AR_1 = -mu^2 (c1 - 1) and AR_12 = mu (c1 - 1)(c2 - 1). They are zero when one of their
+variables is at the baseline, and they are what the surrogate model adds to each dividend
+(HarsanyiARSurrogate.corrections).
 
 For fitting samples of 200 and 4000 points, with and without shrinkage, five seeds, the
 error of the estimated AR_1 and AR_12 against the true ones is averaged over 5000 test
@@ -29,8 +32,8 @@ from harsanyi_ar import HarsanyiARSurrogate
 D, N_TEST = 4, 5000
 MU = np.exp(-0.5) - 1.0
 f = lambda X: np.cos(X[:, 0]) * np.cos(X[:, 1]) * np.cos(X[:, 2])
-ar1_true = lambda x: MU ** 2 * (np.cos(x) - 1.0)
-ar12_true = lambda x, y: MU * ((np.cos(x) - 1.0 - MU) * (np.cos(y) - 1.0 - MU) - MU ** 2)
+ar1_true = lambda x: -MU ** 2 * (np.cos(x) - 1.0)
+ar12_true = lambda x, y: MU * (np.cos(x) - 1.0) * (np.cos(y) - 1.0)
 DECILE_EDGES = norm.ppf(np.linspace(0, 1, 11))
 
 
@@ -53,21 +56,23 @@ if __name__ == "__main__":
                 Xfit = np.random.RandomState(seed).normal(size=(n_fit, D))
                 Xte = np.random.RandomState(10_000 + seed).normal(size=(N_TEST, D))   # same test points for every n
                 sur = HarsanyiARSurrogate(f, np.zeros(D), None, TAU2, shrink).fit(Xfit)
-                err1 = sur.ar1[0](Xte[:, 0]) - ar1_true(Xte[:, 0])
+                c1, c2 = sur.corrections(Xte)
+                est1, est2 = c1[:, 0], c2[:, sur.pairs.index((0, 1))]
+                err1 = est1 - ar1_true(Xte[:, 0])
                 dec = decile(Xte[:, 0])
                 e1["d1"].append(err1[dec == 0].mean()); e1["mid"].append(err1[(dec >= 2) & (dec <= 7)].mean())
                 e1["d10"].append(err1[dec == 9].mean()); e1["rmse"].append(np.sqrt((err1 ** 2).mean()))
                 tails1, mid1 = (dec == 0) | (dec == 9), (dec >= 2) & (dec <= 7)
-                est1, tru1 = sur.ar1[0](Xte[:, 0]), ar1_true(Xte[:, 0])
+                tru1 = ar1_true(Xte[:, 0])
                 lv["t1_tails"].append(tru1[tails1].mean()); lv["e1_tails"].append(est1[tails1].mean())
                 lv["t1_centre"].append(tru1[mid1].mean()); lv["e1_centre"].append(est1[mid1].mean())
-                err2 = sur.ar2[(0, 1)](Xte) - ar12_true(Xte[:, 0], Xte[:, 1])
+                err2 = est2 - ar12_true(Xte[:, 0], Xte[:, 1])
                 d0, d1 = decile(Xte[:, 0]), decile(Xte[:, 1])
                 corner = ((d0 == 0) | (d0 == 9)) & ((d1 == 0) | (d1 == 9))
                 centre = (d0 >= 2) & (d0 <= 7) & (d1 >= 2) & (d1 <= 7)
                 e2["corner"].append(err2[corner].mean()); e2["centre"].append(err2[centre].mean())
                 e2["rmse"].append(np.sqrt((err2 ** 2).mean()))
-                est2, tru2 = sur.ar2[(0, 1)](Xte), ar12_true(Xte[:, 0], Xte[:, 1])
+                tru2 = ar12_true(Xte[:, 0], Xte[:, 1])
                 lv["t2_tails"].append(tru2[corner].mean()); lv["e2_tails"].append(est2[corner].mean())
                 lv["t2_centre"].append(tru2[centre].mean()); lv["e2_centre"].append(est2[centre].mean())
             m = lambda v: np.mean(v)

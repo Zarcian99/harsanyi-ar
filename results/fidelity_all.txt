@@ -1,0 +1,79 @@
+fidelity (R^2 to the model on the test set), mean over five seeds (and the logits on Wine); sd over the seeds in brackets
+
+california_xgb
+  dividends alone              0.9577  [0.0055]
+  ALE                          0.9591  [0.0027]
+  surrogate model              0.9883  [0.0010]
+  averaged surrogate model     0.9919  [0.0006]
+  Shapley--Taylor              0.9852  [0.0010]
+  Faith--Shap                  0.9883  [0.0007]
+  EBM                          0.9812  [0.0007]
+  XGBoost, depth two           0.9808  [0.0018]
+  glex, default weighting      0.9758  [0.0032]
+  glex, weighting by paths     0.9871  [0.0012]
+  surrogate against the best of the others (FS): tie
+  averaged against the best of the others (FS): better
+
+california_softplus
+  dividends alone              0.8778  [0.0167]
+  ALE                          0.9432  [0.0306]
+  surrogate model              0.9858  [0.0029]
+  averaged surrogate model     0.9915  [0.0008]
+  Shapley--Taylor              0.9721  [0.0031]
+  Faith--Shap                  0.9782  [0.0028]
+  EBM                          0.9858  [0.0017]
+  XGBoost, depth two           0.9791  [0.0034]
+  surrogate against the best of the others (EBM): tie
+  averaged against the best of the others (EBM): better
+
+cancer_xgb
+  dividends alone              0.9907  [0.0022]
+  ALE                          0.9740  [0.0007]
+  surrogate model              0.9964  [0.0006]
+  averaged surrogate model     0.9988  [0.0002]
+  Shapley--Taylor              0.9984  [0.0002]
+  Faith--Shap                  0.9986  [0.0002]
+  EBM                          0.9869  [0.0008]
+  XGBoost, depth two           0.9875  [0.0037]
+  glex, default weighting      0.9953  [0.0006]
+  glex, weighting by paths     0.9965  [0.0004]
+  surrogate against the best of the others (FS): worse
+  averaged against the best of the others (FS): tie
+
+cancer_net
+  dividends alone              0.9916  [0.0039]
+  ALE                          0.9961  [0.0005]
+  surrogate model              0.9996  [0.0001]
+  averaged surrogate model     0.9995  [0.0001]
+  Shapley--Taylor              0.9970  [0.0017]
+  Faith--Shap                  0.9978  [0.0014]
+  EBM                          0.9883  [0.0018]
+  XGBoost, depth two           0.9754  [0.0032]
+  surrogate against the best of the others (FS): tie
+  averaged against the best of the others (FS): tie
+
+wine_xgb
+  dividends alone              1.0000  [0.0000]
+  ALE                          0.9789  [0.0016]
+  surrogate model              1.0000  [0.0000]
+  averaged surrogate model     1.0000  [0.0000]
+  Shapley--Taylor              1.0000  [0.0000]
+  Faith--Shap                  1.0000  [0.0000]
+  EBM                          0.9408  [0.0054]
+  XGBoost, depth two           0.9933  [0.0023]
+  glex, default weighting      1.0000  [0.0000]
+  glex, weighting by paths     1.0000  [0.0000]
+  surrogate against the best of the others (dividends): tie
+  averaged against the best of the others (dividends): tie
+
+wine_net
+  dividends alone              0.9978  [0.0003]
+  ALE                          0.9970  [0.0005]
+  surrogate model              0.9997  [0.0001]
+  averaged surrogate model     0.9996  [0.0001]
+  Shapley--Taylor              0.9994  [0.0001]
+  Faith--Shap                  0.9996  [0.0001]
+  EBM                          0.9919  [0.0006]
+  XGBoost, depth two           0.9443  [0.0069]
+  surrogate against the best of the others (FS): tie
+  averaged against the best of the others (FS): tie

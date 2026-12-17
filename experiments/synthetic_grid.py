@@ -25,6 +25,10 @@ Stage size (the cells listed in SIZE_CELLS): the surrogate model fitted on 4000,
 (20, 32 and 51 bins by the rule), to tell an error of estimation from one of the target.
 Stage baselines (the same cells): the mean of the surrogate models built at 20 fitting rows drawn at random, as
 in baseline_rule.py.
+Stage averaged (every cell, a few minutes in all): the averaged surrogate model of averaged_surrogate.py, a weighted
+mean of M = 10 surrogate models, each with a fitting row drawn at random as baseline and its own shifted grid, with
+the weights that leave the smallest squared error on the fitting sample. The same models with equal weights are
+kept as "plain".
 
 One file per cell and stage in results/synthetic_grid/ (resumable):
     python experiments/synthetic_grid.py --stage core
@@ -33,6 +37,7 @@ One file per cell and stage in results/synthetic_grid/ (resumable):
     python experiments/synthetic_grid.py --stage ebm14
     python experiments/synthetic_grid.py --stage size
     python experiments/synthetic_grid.py --stage baselines
+    python experiments/synthetic_grid.py --stage averaged [--worker 0 --workers 2]
     python experiments/synthetic_grid.py --summary       # results/synthetic_grid.txt
     python experiments/synthetic_grid.py --latex         # the rows of the table of the appendix
 """
@@ -47,7 +52,7 @@ import numpy as np
 
 warnings.simplefilter("ignore")
 from common import Tee, N_BINS, TAU2, RESULTS
-from harsanyi_ar import HarsanyiARSurrogate
+from harsanyi_ar import HarsanyiARSurrogate, AveragedSurrogate
 from harsanyi_ar.ale import cell_index
 from table2_synthetic import f_net, f_step, D, N_BG, N_FIT, N_TEST
 from ablation_kappa import sample
@@ -68,6 +73,7 @@ INPUTS = [("Gaussian, independent", 0.0, False), ("Gaussian, rho = 0.7", 0.7, Fa
           ("log-normal, independent", 0.0, True), ("log-normal, rho = 0.7", 0.7, True)]
 SIZES = (4000, 16000, 64000)
 N_BASELINES = 20
+M = 10                                                 # models of the averaged surrogate model
 ORDER4 = ("dividends", "ALE", "EBM", "surrogate")
 SIZE_CELLS = [(2, 1), (2, 3), (2, 0), (7, 1)]          # (function, input): the cosine with correlation and without; the step function
 # cells with the default EBM (14 fits) too: three polynomials, the cosine with correlation, and the cells where the
@@ -126,6 +132,13 @@ def run(fi, ii, stage):
             rows = np.random.RandomState(1000 + seed).permutation(len(Xfit))[:N_BASELINES]
             P = np.mean([HarsanyiARSurrogate(f, Xfit[i], N_BINS, TAU2).fit(Xfit).predict(Xt) for i in rows], axis=0)
             vals = {"mean of baselines": r2(f(Xt), P)}
+        elif stage == "averaged":
+            f, Xfit, Xt = draw(fi, ii, seed)
+            rows = np.random.RandomState(1000 + seed).permutation(len(Xfit))[:M]
+            avg = AveragedSurrogate(f, np.zeros(D), Xfit[rows], n_bins=N_BINS, tau2_method=TAU2).fit(Xfit)
+            P = np.array([m.predict(Xt) for m in avg.models])
+            vals = {"averaged": r2(f(Xt), avg.weights @ P), "plain": r2(f(Xt), P.mean(axis=0)),
+                    "used": float(np.sum(avg.weights > 0))}
         elif stage in ("ebm", "ebm14"):
             from interpret.glassbox import ExplainableBoostingRegressor
             f, Xfit, Xt = draw(fi, ii, seed)
@@ -153,7 +166,7 @@ UNSTABLE = 0.9       # a cell is flagged when the ten most extreme test points c
 
 def cell(fi, ii):
     out = {}
-    for stage in ("core", "ale", "ebm", "ebm14", "size", "baselines"):
+    for stage in ("core", "ale", "ebm", "ebm14", "size", "baselines", "averaged"):
         path = os.path.join(OUT, f"{stage}_f{fi}_i{ii}.npz")
         if os.path.exists(path):
             out.update(dict(np.load(path)))
@@ -164,16 +177,38 @@ def complete(c):
     return all(m in c for m in ORDER4)
 
 
-def verdict(c):
-    """The surrogate model against the most faithful of the other three (by mean), paired by seed: the rule of
-    the table of the larger data sets (more_datasets._word)."""
+def verdict(c, model="surrogate"):
+    """The surrogate model, or the averaged surrogate model, against the most faithful of the dividends alone, ALE and the
+    EBM (by mean), paired by seed: the rule of the table of the larger data sets (more_datasets._word)."""
     from more_datasets import _word
     best = max((m for m in ORDER4 if m != "surrogate"), key=lambda m: c[m].mean())
-    return _word(c["surrogate"], c[best]), best
+    return _word(c[model], c[best]), best
 
 
 def unstable(c):
     return bool(c["top10"].mean() > UNSTABLE)
+
+
+def cosine_residual(rho):
+    """||r^k||^2 / Var f of f = cos x1 cos x2 cos x3 in closed form, k = 2, baseline 0, standard Gaussian inputs with
+    pairwise correlation rho. r^k = prod_j (cos x_j - 1), (cos x - 1)^2 = 3/2 - 2 cos x + cos(2x) / 2,
+    cos^2 x = 1/2 + cos(2x) / 2, and E prod_j cos(k_j x_j) is the mean over the signs of exp(-u' C u / 2), u = (+-k_j)."""
+    import itertools
+    C = np.full((3, 3), float(rho)); np.fill_diagonal(C, 1.0)
+
+    def mean_cos(k):
+        nz = [j for j in range(3) if k[j]]
+        tot = 0.0
+        for signs in itertools.product((1.0, -1.0), repeat=len(nz)):
+            u = np.zeros(3)
+            u[nz] = np.array(signs) * np.array([k[j] for j in nz], float)
+            tot += np.exp(-0.5 * u @ C @ u)
+        return tot / 2 ** len(nz)
+
+    sq, co = {0: 1.5, 1: -2.0, 2: 0.5}, {0: 0.5, 2: 0.5}
+    r2_mean = sum(sq[a] * sq[b] * sq[c] * mean_cos((a, b, c)) for a in sq for b in sq for c in sq)
+    f2_mean = sum(co[a] * co[b] * co[c] * mean_cos((a, b, c)) for a in co for b in co for c in co)
+    return r2_mean / (f2_mean - mean_cos((1, 1, 1)) ** 2)
 
 
 def summary():
@@ -185,10 +220,16 @@ def summary():
     out("top10: share of the variance of the function carried by its ten most extreme test values (mean over the seeds);")
     out(f"above {UNSTABLE} the cell is flagged (*): R^2 is decided by a few points. empty: share of the cells of the grids of the")
     out("pairs without fitting points. residual: ||r^k||^2 / Var f of the dividends alone, on the test points.")
-    counts = {}
+    out("averaged: a weighted mean of M = 10 surrogate models, each with a fitting row as baseline and its own shifted grid,")
+    out("with the weights that leave the smallest squared error on the fitting sample. Its two words: against the best of the")
+    out("other three, and against the surrogate model, paired by seed in the same way. plain: the same ten models with equal")
+    out("weights, and the averaged surrogate model against it.")
+    from more_datasets import _word
+    counts, counts_avg, counts_sur, counts_plain = {}, {}, {}, {}
     for ii, (iname, _, _) in enumerate(INPUTS):
         out(f"\n== {iname} ==")
-        out(f"{'function':20s} " + " ".join(f"{m:>18s}" for m in ORDER4) + f" {'vs best':>16s} {'top10':>6s} {'empty':>6s} {'residual':>9s}")
+        out(f"{'function':20s} " + " ".join(f"{m:>18s}" for m in ORDER4) + f" {'vs best':>16s} {'averaged':>18s} {'vs best':>7s} {'vs surr.':>8s} "
+            f"{'plain':>7s} {'vs plain':>8s} {'top10':>6s} {'empty':>6s} {'residual':>9s}")
         for fi, (fname, _, _) in enumerate(FUNCTIONS):
             c = cell(fi, ii)
             if "surrogate" not in c:
@@ -197,14 +238,25 @@ def summary():
             w, best = verdict(c) if complete(c) else ("-", "-")
             flag = "*" if unstable(c) else ""
             counts.setdefault(iname, []).append("flagged" if flag else w)
-            out(f"{fname:20s} " + " ".join(f"{ms(m):>18s}" for m in ORDER4) + f" {w + flag + ' (' + best + ')':>16s} {c['top10'].mean():6.2f} "
+            wa, ws = (verdict(c, "averaged")[0], _word(c["averaged"], c["surrogate"])) if complete(c) and "averaged" in c else ("-", "-")
+            wp = _word(c["averaged"], c["plain"]) if "plain" in c else "-"
+            counts_avg.setdefault(iname, []).append("flagged" if flag else wa)
+            counts_sur.setdefault(iname, []).append("flagged" if flag else ws)
+            counts_plain.setdefault(iname, []).append("flagged" if flag else wp)
+            plain = f"{c['plain'].mean():7.3f}" if "plain" in c and abs(c["plain"].mean()) < 100 else f"{'':7s}"
+            out(f"{fname:20s} " + " ".join(f"{ms(m):>18s}" for m in ORDER4) + f" {w + flag + ' (' + best + ')':>16s} {ms('averaged'):>18s} "
+                f"{wa + flag:>7s} {ws + flag:>8s} {plain} {wp + flag:>8s} {c['top10'].mean():6.2f} "
                 f"{c['empty'].mean():6.2f} " + (f"{c['residual'].mean():9.2f}" if "residual" in c else ""))
-    out("\nthe surrogate model against the best of the other three, cells by kind of input (flagged cells apart)")
-    total = []
-    for iname, ws in counts.items():
-        total += ws
-        out(f"  {iname:24s} " + ", ".join(f"{w} {ws.count(w)}" for w in ("better", "tie", "worse", "flagged", "-") if ws.count(w)))
-    out(f"  {'all':24s} " + ", ".join(f"{w} {total.count(w)}" for w in ("better", "tie", "worse", "flagged", "-") if total.count(w)))
+    for title, table in (("the surrogate model against the best of the other three", counts),
+                         ("the averaged surrogate model against the best of the other three", counts_avg),
+                         ("the averaged surrogate model against the surrogate model", counts_sur),
+                         ("the averaged surrogate model against the same models with equal weights", counts_plain)):
+        out(f"\n{title}, cells by kind of input (flagged cells apart)")
+        total = []
+        for iname, ws in table.items():
+            total += ws
+            out(f"  {iname:24s} " + ", ".join(f"{w} {ws.count(w)}" for w in ("better", "tie", "worse", "flagged", "-") if ws.count(w)))
+        out(f"  {'all':24s} " + ", ".join(f"{w} {total.count(w)}" for w in ("better", "tie", "worse", "flagged", "-") if total.count(w)))
     rows = [(fi, ii) for fi, ii in EBM14_CELLS if "EBM14" in cell(fi, ii) and "EBM" in cell(fi, ii)]
     if rows:
         out("\nthe EBM with one fit against the default EBM (14 fits)")
@@ -219,12 +271,17 @@ def summary():
             c = cell(fi, ii)
             out(f"{FUNCTIONS[fi][0]:20s} {INPUTS[ii][0]:24s} " + " ".join(f"{c[f'surrogate{n}'].mean():8.3f} +- {c[f'surrogate{n}'].std():.3f}" for n in SIZES)
                 + (f" {c['mean of baselines'].mean():9.3f} +- {c['mean of baselines'].std():.3f}" if "mean of baselines" in c else ""))
+    out("\nsize of the residual of the order-3 cosine in closed form, ||r^k||^2 / Var f (the column 'residual' estimates it "
+        f"on the test points): Gaussian, independent {cosine_residual(0.0):.3f}; Gaussian, rho = 0.7 {cosine_residual(0.7):.3f}")
 
 
 def latex():
     """Rows of the table of the appendix (tab:rejilla), in the format of tab:datos: per kind of input, a row per
-    function; in bold the highest of each row, within 0.001; a dagger on the flagged cells, which get no verdict."""
+    function, with the averaged surrogate model after the surrogate model. In bold the highest printed value of each row
+    and those within 0.001 of it.
+    A dagger on the name of the function in the flagged cells, which get no bold."""
     titles = {0: "Gaussian, independent", 1: r"Gaussian, $\rho=0.7$", 2: "log-normal, independent", 3: r"log-normal, $\rho=0.7$"}
+    columns = ORDER4 + ("averaged",)
 
     def num(v, bold):
         v = 0.0 if abs(v) < 5e-4 else v                 # print -0.000 as 0.000
@@ -236,12 +293,13 @@ def latex():
         lines.append(r"\multicolumn{7}{@{}l}{\emph{" + titles[ii] + r"}}\\")
         for fi, (fname, formula, _) in enumerate(FUNCTIONS):
             c = cell(fi, ii)
-            mean = {m: float(c[m].mean()) for m in ORDER4}
+            mean = {m: float(c[m].mean()) for m in columns}
             flagged = unstable(c)
-            top = max(mean.values())
-            cells = [num(mean[m], (not flagged) and mean[m] >= top - 0.001) for m in ORDER4]
-            word = r"$\dagger$" if flagged else verdict(c)[0]
-            lines.append(f"{fname} & {formula} & " + " & ".join(cells) + f" & {word} \\\\")
+            shown = {m: float(f"{mean[m]:.3f}") for m in columns}          # the rule of the caption, on the printed values
+            top = max(shown.values())
+            cells = [num(mean[m], (not flagged) and top - shown[m] <= 0.001 + 1e-9) for m in columns]
+            name = fname + (r"$^{\dagger}$" if flagged else "")
+            lines.append(f"{name} & {formula} & " + " & ".join(cells) + " \\\\")
         if ii < len(INPUTS) - 1:
             lines.append(r"\addlinespace[2pt]")
     print("\n".join(lines))
@@ -249,7 +307,7 @@ def latex():
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--stage", choices=("core", "ale", "ebm", "ebm14", "size", "baselines"), default="core")
+    ap.add_argument("--stage", choices=("core", "ale", "ebm", "ebm14", "size", "baselines", "averaged"), default="core")
     ap.add_argument("--worker", type=int, default=0)
     ap.add_argument("--workers", type=int, default=1)
     ap.add_argument("--summary", action="store_true")

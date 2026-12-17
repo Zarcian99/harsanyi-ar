@@ -5,50 +5,54 @@ paired by seed (tie: the 95% interval of the difference contains zero, or it is 
 top10: share of the variance of the function carried by its ten most extreme test values (mean over the seeds);
 above 0.9 the cell is flagged (*): R^2 is decided by a few points. empty: share of the cells of the grids of the
 pairs without fitting points. residual: ||r^k||^2 / Var f of the dividends alone, on the test points.
+averaged: a weighted mean of M = 10 surrogate models, each with a fitting row as baseline and its own shifted grid,
+with the weights that leave the smallest squared error on the fitting sample. Its two words: against the best of the
+other three, and against the surrogate model, paired by seed in the same way. plain: the same ten models with equal
+weights, and the averaged surrogate model against it.
 
 == Gaussian, independent ==
-function                      dividends                ALE                EBM          surrogate          vs best  top10  empty  residual
-pure order 2             1.000 +- 0.000     1.000 +- 0.000     0.983 +- 0.001     1.000 +- 0.000  tie (dividends)   0.05   0.00      0.00
-additive + order 2       1.000 +- 0.000     1.000 +- 0.000     0.991 +- 0.002     1.000 +- 0.000  tie (dividends)   0.06   0.00      0.00
-order-3 cosine           0.672 +- 0.028     0.897 +- 0.009     0.900 +- 0.004     0.931 +- 0.007     better (EBM)   0.02   0.00      0.33
-order-3 monomial        -0.000 +- 0.000    -0.003 +- 0.009    -0.005 +- 0.008    -0.003 +- 0.009  tie (dividends)   0.15   0.00      1.00
-additive + order 3       0.923 +- 0.001     0.923 +- 0.001     0.917 +- 0.002     0.923 +- 0.001  tie (dividends)   0.05   0.00      0.08
-even order 3            -0.048 +- 0.005     0.574 +- 0.080     0.392 +- 0.104     0.574 +- 0.080        tie (ALE)   0.55   0.00      1.05
-softplus network         0.977 +- 0.001     0.996 +- 0.000     0.994 +- 0.000     0.996 +- 0.000        tie (ALE)   0.04   0.00      0.02
-step function            0.751 +- 0.007     0.850 +- 0.002     0.840 +- 0.006     0.862 +- 0.002     better (ALE)   0.06   0.00      0.25
+function                      dividends                ALE                EBM          surrogate          vs best           averaged vs best vs surr.   plain vs plain  top10  empty  residual
+pure order 2             1.000 +- 0.000     1.000 +- 0.000     0.983 +- 0.001     1.000 +- 0.000  tie (dividends)     1.000 +- 0.000     tie      tie   1.000      tie   0.05   0.00      0.00
+additive + order 2       1.000 +- 0.000     1.000 +- 0.000     0.991 +- 0.002     1.000 +- 0.000  tie (dividends)     1.000 +- 0.000     tie      tie   1.000      tie   0.06   0.00      0.00
+order-3 cosine           0.672 +- 0.028     0.897 +- 0.009     0.900 +- 0.004     0.931 +- 0.007     better (EBM)     0.939 +- 0.004  better   better   0.940      tie   0.02   0.00      0.33
+order-3 monomial        -0.000 +- 0.000    -0.003 +- 0.009    -0.005 +- 0.008    -0.003 +- 0.009  tie (dividends)    -0.007 +- 0.008     tie      tie  -0.002      tie   0.15   0.00      1.00
+additive + order 3       0.923 +- 0.001     0.923 +- 0.001     0.917 +- 0.002     0.923 +- 0.001  tie (dividends)     0.922 +- 0.001     tie      tie   0.923      tie   0.05   0.00      0.08
+even order 3            -0.048 +- 0.005     0.574 +- 0.080     0.392 +- 0.104     0.574 +- 0.080        tie (ALE)     0.668 +- 0.035  better   better   0.676      tie   0.55   0.00      1.05
+softplus network         0.977 +- 0.001     0.996 +- 0.000     0.994 +- 0.000     0.996 +- 0.000        tie (ALE)     0.996 +- 0.000     tie      tie   0.996      tie   0.04   0.00      0.02
+step function            0.751 +- 0.007     0.850 +- 0.002     0.840 +- 0.006     0.862 +- 0.002     better (ALE)     0.867 +- 0.002  better   better   0.865   better   0.06   0.00      0.25
 
 == Gaussian, rho = 0.7 ==
-function                      dividends                ALE                EBM          surrogate          vs best  top10  empty  residual
-pure order 2             1.000 +- 0.000     1.000 +- 0.000     0.991 +- 0.001     1.000 +- 0.000  tie (dividends)   0.10   0.10      0.00
-additive + order 2       1.000 +- 0.000     1.000 +- 0.000     0.996 +- 0.000     1.000 +- 0.000  tie (dividends)   0.08   0.10      0.00
-order-3 cosine          -3.852 +- 0.270     0.936 +- 0.002     0.930 +- 0.005     0.348 +- 0.133      worse (ALE)   0.02   0.10      4.85
-order-3 monomial        -0.000 +- 0.000     0.989 +- 0.001     0.955 +- 0.006     0.989 +- 0.001        tie (ALE)   0.22   0.10      1.00
-additive + order 3       0.881 +- 0.002     0.999 +- 0.000     0.993 +- 0.001     0.999 +- 0.000        tie (ALE)   0.07   0.10      0.12
-even order 3            -0.024 +- 0.005     0.917 +- 0.028     0.618 +- 0.080     0.917 +- 0.028        tie (ALE)   0.66   0.10      1.02
-softplus network         0.962 +- 0.001     0.999 +- 0.000     0.998 +- 0.000     0.999 +- 0.000        tie (ALE)   0.03   0.10      0.04
-step function            0.623 +- 0.006     0.975 +- 0.001     0.980 +- 0.002     0.982 +- 0.001        tie (EBM)   0.02   0.10      0.38
+function                      dividends                ALE                EBM          surrogate          vs best           averaged vs best vs surr.   plain vs plain  top10  empty  residual
+pure order 2             1.000 +- 0.000     1.000 +- 0.000     0.991 +- 0.001     1.000 +- 0.000  tie (dividends)     1.000 +- 0.000     tie      tie   1.000      tie   0.10   0.10      0.00
+additive + order 2       1.000 +- 0.000     1.000 +- 0.000     0.996 +- 0.000     1.000 +- 0.000  tie (dividends)     1.000 +- 0.000     tie      tie   1.000      tie   0.08   0.10      0.00
+order-3 cosine          -3.852 +- 0.270     0.936 +- 0.002     0.930 +- 0.005     0.348 +- 0.133      worse (ALE)     0.920 +- 0.022     tie   better   0.818   better   0.02   0.10      4.85
+order-3 monomial        -0.000 +- 0.000     0.989 +- 0.001     0.955 +- 0.006     0.989 +- 0.001        tie (ALE)     0.989 +- 0.001     tie      tie   0.989      tie   0.22   0.10      1.00
+additive + order 3       0.881 +- 0.002     0.999 +- 0.000     0.993 +- 0.001     0.999 +- 0.000        tie (ALE)     0.999 +- 0.000     tie      tie   0.999      tie   0.07   0.10      0.12
+even order 3            -0.024 +- 0.005     0.917 +- 0.028     0.618 +- 0.080     0.917 +- 0.028        tie (ALE)     0.969 +- 0.015  better   better   0.965      tie   0.66   0.10      1.02
+softplus network         0.962 +- 0.001     0.999 +- 0.000     0.998 +- 0.000     0.999 +- 0.000        tie (ALE)     0.999 +- 0.000     tie      tie   0.999      tie   0.03   0.10      0.04
+step function            0.623 +- 0.006     0.975 +- 0.001     0.980 +- 0.002     0.982 +- 0.001        tie (EBM)     0.984 +- 0.002  better      tie   0.978   better   0.02   0.10      0.38
 
 == log-normal, independent ==
-function                      dividends                ALE                EBM          surrogate          vs best  top10  empty  residual
-pure order 2             1.000 +- 0.000     0.999 +- 0.001     0.744 +- 0.085     1.000 +- 0.000  tie (dividends)   0.47   0.00      0.00
-additive + order 2       1.000 +- 0.000     0.997 +- 0.004     0.884 +- 0.058     1.000 +- 0.000  tie (dividends)   0.44   0.00      0.00
-order-3 cosine           0.977 +- 0.011     0.805 +- 0.008     0.928 +- 0.003     0.986 +- 0.008 better (dividends)   0.02   0.00      0.02
-order-3 monomial        -0.000 +- 0.000    -0.052 +- 0.081    -0.073 +- 0.097    -0.052 +- 0.081  tie (dividends)   0.66   0.00      1.00
-additive + order 3       0.944 +- 0.025     0.941 +- 0.023     0.919 +- 0.027     0.942 +- 0.023  tie (dividends)   0.20   0.00      0.06
-even order 3            -0.002 +- 0.001  -734.752 +- 1342.200     0.018 +- 0.019  -734.752 +- 1342.200       tie* (EBM)   0.98   0.00      1.00
-softplus network         0.998 +- 0.000     0.995 +- 0.003     0.969 +- 0.018     0.999 +- 0.000 better (dividends)   0.29   0.00      0.00
-step function            0.919 +- 0.008     0.916 +- 0.004     0.911 +- 0.006     0.942 +- 0.005 better (dividends)   0.15   0.00      0.08
+function                      dividends                ALE                EBM          surrogate          vs best           averaged vs best vs surr.   plain vs plain  top10  empty  residual
+pure order 2             1.000 +- 0.000     0.999 +- 0.001     0.744 +- 0.085     1.000 +- 0.000  tie (dividends)     1.000 +- 0.000     tie      tie   1.000      tie   0.47   0.00      0.00
+additive + order 2       1.000 +- 0.000     0.997 +- 0.004     0.884 +- 0.058     1.000 +- 0.000  tie (dividends)     1.000 +- 0.000     tie      tie   1.000      tie   0.44   0.00      0.00
+order-3 cosine           0.977 +- 0.011     0.805 +- 0.008     0.928 +- 0.003     0.986 +- 0.008 better (dividends)     0.988 +- 0.006  better      tie   0.989      tie   0.02   0.00      0.02
+order-3 monomial        -0.000 +- 0.000    -0.052 +- 0.081    -0.073 +- 0.097    -0.052 +- 0.081  tie (dividends)    -0.027 +- 0.052     tie      tie  -0.011      tie   0.66   0.00      1.00
+additive + order 3       0.944 +- 0.025     0.941 +- 0.023     0.919 +- 0.027     0.942 +- 0.023  tie (dividends)     0.943 +- 0.023     tie      tie   0.944      tie   0.20   0.00      0.06
+even order 3            -0.002 +- 0.001  -734.752 +- 1342.200     0.018 +- 0.019  -734.752 +- 1342.200       tie* (EBM)    -6.030 +- 6.774    tie*     tie* -52.018     tie*   0.98   0.00      1.00
+softplus network         0.998 +- 0.000     0.995 +- 0.003     0.969 +- 0.018     0.999 +- 0.000 better (dividends)     0.999 +- 0.000  better      tie   0.999      tie   0.29   0.00      0.00
+step function            0.919 +- 0.008     0.916 +- 0.004     0.911 +- 0.006     0.942 +- 0.005 better (dividends)     0.942 +- 0.004  better      tie   0.940      tie   0.15   0.00      0.08
 
 == log-normal, rho = 0.7 ==
-function                      dividends                ALE                EBM          surrogate          vs best  top10  empty  residual
-pure order 2             1.000 +- 0.000     0.979 +- 0.013     0.654 +- 0.141     1.000 +- 0.000  tie (dividends)   0.79   0.10      0.00
-additive + order 2       1.000 +- 0.000     0.991 +- 0.011     0.714 +- 0.148     1.000 +- 0.000  tie (dividends)   0.72   0.10      0.00
-order-3 cosine          -0.442 +- 0.281     0.826 +- 0.013     0.845 +- 0.014     0.312 +- 0.138      worse (EBM)   0.04   0.10      1.44
-order-3 monomial        -0.003 +- 0.001     0.828 +- 0.122     0.225 +- 0.175     0.828 +- 0.122       tie* (ALE)   0.96   0.10      1.00
-additive + order 3       0.133 +- 0.054     0.845 +- 0.120     0.295 +- 0.173     0.845 +- 0.119       tie* (ALE)   0.93   0.10      0.87
-even order 3            -0.001 +- 0.000     0.330 +- 0.592     0.007 +- 0.008     0.330 +- 0.592       tie* (ALE)   1.00   0.10      1.00
-softplus network         0.972 +- 0.003     0.984 +- 0.005     0.963 +- 0.010     0.995 +- 0.001     better (ALE)   0.29   0.10      0.03
-step function            0.772 +- 0.005     0.976 +- 0.001     0.978 +- 0.005     0.984 +- 0.001     better (EBM)   0.05   0.10      0.23
+function                      dividends                ALE                EBM          surrogate          vs best           averaged vs best vs surr.   plain vs plain  top10  empty  residual
+pure order 2             1.000 +- 0.000     0.979 +- 0.013     0.654 +- 0.141     1.000 +- 0.000  tie (dividends)     1.000 +- 0.000     tie      tie   1.000      tie   0.79   0.10      0.00
+additive + order 2       1.000 +- 0.000     0.991 +- 0.011     0.714 +- 0.148     1.000 +- 0.000  tie (dividends)     1.000 +- 0.000     tie      tie   1.000      tie   0.72   0.10      0.00
+order-3 cosine          -0.442 +- 0.281     0.826 +- 0.013     0.845 +- 0.014     0.312 +- 0.138      worse (EBM)     0.735 +- 0.131     tie   better   0.632   better   0.04   0.10      1.44
+order-3 monomial        -0.003 +- 0.001     0.828 +- 0.122     0.225 +- 0.175     0.828 +- 0.122       tie* (ALE)     0.885 +- 0.111 better*  better*   0.889     tie*   0.96   0.10      1.00
+additive + order 3       0.133 +- 0.054     0.845 +- 0.120     0.295 +- 0.173     0.845 +- 0.119       tie* (ALE)     0.895 +- 0.105 better*  better*   0.899     tie*   0.93   0.10      0.87
+even order 3            -0.001 +- 0.000     0.330 +- 0.592     0.007 +- 0.008     0.330 +- 0.592       tie* (ALE)     0.304 +- 0.464    tie*     tie*   0.001     tie*   1.00   0.10      1.00
+softplus network         0.972 +- 0.003     0.984 +- 0.005     0.963 +- 0.010     0.995 +- 0.001     better (ALE)     0.998 +- 0.000  better   better   0.997   better   0.29   0.10      0.03
+step function            0.772 +- 0.005     0.976 +- 0.001     0.978 +- 0.005     0.984 +- 0.001     better (EBM)     0.987 +- 0.003  better   better   0.984   better   0.05   0.10      0.23
 
 the surrogate model against the best of the other three, cells by kind of input (flagged cells apart)
   Gaussian, independent    better 2, tie 6
@@ -56,6 +60,27 @@ the surrogate model against the best of the other three, cells by kind of input 
   log-normal, independent  better 3, tie 4, flagged 1
   log-normal, rho = 0.7    better 2, tie 2, worse 1, flagged 3
   all                      better 7, tie 19, worse 2, flagged 4
+
+the averaged surrogate model against the best of the other three, cells by kind of input (flagged cells apart)
+  Gaussian, independent    better 3, tie 5
+  Gaussian, rho = 0.7      better 2, tie 6
+  log-normal, independent  better 3, tie 4, flagged 1
+  log-normal, rho = 0.7    better 2, tie 3, flagged 3
+  all                      better 10, tie 18, flagged 4
+
+the averaged surrogate model against the surrogate model, cells by kind of input (flagged cells apart)
+  Gaussian, independent    better 3, tie 5
+  Gaussian, rho = 0.7      better 2, tie 6
+  log-normal, independent  tie 7, flagged 1
+  log-normal, rho = 0.7    better 3, tie 2, flagged 3
+  all                      better 8, tie 20, flagged 4
+
+the averaged surrogate model against the same models with equal weights, cells by kind of input (flagged cells apart)
+  Gaussian, independent    better 1, tie 7
+  Gaussian, rho = 0.7      better 2, tie 6
+  log-normal, independent  tie 7, flagged 1
+  log-normal, rho = 0.7    better 3, tie 2, flagged 3
+  all                      better 6, tie 22, flagged 4
 
 the EBM with one fit against the default EBM (14 fits)
   pure order 2         Gaussian, independent    one fit 0.983   default 0.987
@@ -75,3 +100,5 @@ order-3 cosine       Gaussian, rho = 0.7         0.348 +- 0.133    0.282 +- 0.07
 order-3 cosine       log-normal, rho = 0.7       0.312 +- 0.138    0.434 +- 0.081    0.155 +- 0.206     0.552 +- 0.141
 order-3 cosine       Gaussian, independent       0.931 +- 0.007    0.933 +- 0.006    0.937 +- 0.006     0.941 +- 0.004
 step function        Gaussian, rho = 0.7         0.982 +- 0.001    0.980 +- 0.001    0.986 +- 0.001     0.980 +- 0.003
+
+size of the residual of the order-3 cosine in closed form, ||r^k||^2 / Var f (the column 'residual' estimates it on the test points): Gaussian, independent 0.335; Gaussian, rho = 0.7 4.753

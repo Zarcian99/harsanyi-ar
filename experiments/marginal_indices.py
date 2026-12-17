@@ -31,7 +31,7 @@ import warnings
 import numpy as np
 
 warnings.simplefilter("ignore")
-from common import load, fit_subsample, mean_std, Tee, N_BINS, TAU2, NFIT, SEEDS, RESULTS
+from common import load, fit_subsample, mean_std, Tee, N_BINS, NFIT, SEEDS, RESULTS
 from harsanyi_ar.ale import terrell_scott_bins
 from harsanyi_ar.numerics import r2_score
 from projected_indices import (index_matrices, moebius, Projection, outputs, fidelities, paired)

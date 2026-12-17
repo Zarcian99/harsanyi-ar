@@ -1,0 +1,4 @@
+fit time over that of the surrogate model on the same case and seed, one thread: median [min, max] over the cases
+  EBM        72 fits    15.236  [2.784, 85.067]
+  XGB2       80 fits     0.017  [0.003, 0.065]
+  averaged   72 fits     9.526  [3.732, 25.449]

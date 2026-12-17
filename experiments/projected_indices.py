@@ -24,8 +24,8 @@ checked against shapiq.ExactComputer on a few instances:
 Below each row: on Wine, the fidelity of each class logit (mean over seeds); then the paired
 differences by seed between the surrogate model and each other model, with their 95% t interval
 (n - 1 = 4 degrees of freedom) and the number of seeds where the surrogate model is higher; against the
-most faithful of the others, the word of the last column of Table 9 (tie when the interval contains zero
-or the difference is below 0.001).
+most faithful of the others, the word of the seed-by-seed comparisons of the paper, section "Comparison
+with Related Methods" (tie when the interval contains zero or the difference is below 0.001).
 
     python experiments/projected_indices.py
 """
